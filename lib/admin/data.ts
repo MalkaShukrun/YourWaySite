@@ -88,10 +88,11 @@ export async function getAdminStats(): Promise<AdminStats> {
   return data;
 }
 
-export type EmailStats = { ride_emails: number; daily_email: number; daily_email_updates: number };
+export type EmailStats = { ride_emails: number; daily_email: number; daily_email_updates: number; alert_passengers: number };
 
-// How many members have each email on (0045_admin_email_stats.sql). The
-// function returns them to admins only.
+// How many members have each email on (0045_admin_email_stats.sql), and how
+// many passengers have a ride alert that hasn't expired (0054). The function
+// returns them to admins only.
 export async function getEmailStats(): Promise<EmailStats> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("admin_email_stats").single<EmailStats>();
@@ -113,7 +114,29 @@ export async function getDailyStats(): Promise<DailyStats[]> {
   return data ?? [];
 }
 
-export type UpcomingDay = { day: string; rides: number; seats: number; passengers: number };
+export type WeeklyStats = {
+  // A whole week before this one, a day of this week, this week so far, or
+  // the whole time.
+  period: "week" | "day" | "this_week" | "total";
+  first_day: string;
+  last_day: string;
+  new_users: number;
+  visitors: number;
+  non_driver_visitors: number;
+  passengers: number;
+};
+
+// Each whole week, Sunday to Saturday, from DAILY_STATS_FROM's week; this
+// week's days one by one and this week so far; then the total
+// (0054_admin_weekly_stats.sql). The function returns them to admins only.
+export async function getWeeklyStats(): Promise<WeeklyStats[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_weekly_stats", { p_from: DAILY_STATS_FROM });
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+
+export type UpcomingDay ={ day: string; rides: number; seats: number; passengers: number };
 
 // One row a day from today to 6 days ahead (0046_admin_upcoming_passengers.sql).
 // The function returns them to admins only.

@@ -274,6 +274,25 @@ a.nav-item { text-decoration: none; }
 }
 @media (max-width: 780px) { .daily-chart, .daily-table, .daily-charts-toggle > summary { padding-inline: 16px; } }
 
+/* Admin — the weekly table, styled as the daily one. This week's days, on top,
+   are marked in lime as the upcoming days' today; their total closes them off
+   from the weeks before. */
+.panel:has(.weekly-table) { margin-bottom: 18px; }
+.weekly-table { padding: 8px 24px 16px; overflow-x: auto; }
+.weekly-table table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.weekly-table th, .weekly-table td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: right; }
+.weekly-table th { color: #59665F; font-weight: 700; }
+.weekly-table td + td, .weekly-table th + th, .weekly-table th + td { text-align: center; }
+.weekly-table tr > :first-child { white-space: nowrap; }
+.weekly-table tr.is-day td { background: #FBFEF6; }
+.weekly-table tr.is-day td:first-child { box-shadow: inset -4px 0 0 var(--lime); }
+.weekly-table tr.is-day strong { color: var(--green-dark); }
+.weekly-table tr.is-this-week > * { color: var(--green-dark); font-weight: 800; background: #F2F9E6; border-bottom: 2px solid #C9D3CE; }
+.weekly-table tr.is-this-week th span { margin-inline-start: 4px; color: #59665F; font-weight: 600; }
+.weekly-table tfoot th, .weekly-table tfoot td { color: var(--green-dark); font-weight: 800; background: #F6F8F7; border-top: 3px solid var(--green-dark); }
+.weekly-note { margin: 12px 0 0; color: #59665F; font-size: 14px; line-height: 1.5; }
+@media (max-width: 780px) { .weekly-table { padding-inline: 16px; } }
+
 /* Admin — the next 7 days, one tile a day, today first and marked in lime.
    --fill is the share of the day's seats passengers took. On phones each day
    is a row: the day, its bar and note, then the number. */

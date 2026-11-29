@@ -384,6 +384,29 @@ test("shows the daily charts from 27.10, and counts the admin's own visit today 
   expect(await visitsToday()).toBe(1);
 });
 
+test("shows this week day by day and in total, each whole week before it, and the totals (0054)", async ({ page, seed, signIn }) => {
+  await signIn(page, await seed.user("Admin", { admin: true }));
+  await page.goto("/admin/groups");
+
+  await expect(page.getByRole("heading", { name: "פעילות שבועית" })).toBeVisible();
+  const table = page.locator(".weekly-table table");
+  await expect(table.locator("thead th")).toHaveText([
+    "שבוע / יום", "משתמשות חדשות", "נוסעות שהן לא נהגות", "כל מי שנכנסה לאתר", "נוסעות שנסעו עם נהגת",
+  ]);
+  // A row for each day of this week so far, today on top, then the week's total.
+  const days = table.locator("tbody tr.is-day");
+  await expect(days).toHaveCount(new Date(`${israelDate(0)}T12:00:00Z`).getUTCDay() + 1);
+  await expect(days.first().locator("td").first()).toHaveText(`היום ${shortDate(israelDate(0))}`);
+  await expect(days.last().locator("+ tr")).toHaveClass("is-this-week");
+  await expect(table.locator("tr.is-this-week th")).toContainText("סה״כ השבוע");
+  // The first week is whole: from the Sunday before 27.10.
+  await expect(table.locator("tbody tr").last().locator("td").first()).toHaveText(/^\D*25\.10\D+31\.10\D*$/);
+  await expect(table.locator("tfoot th")).toHaveText("סה״כ");
+  await expect(table.locator("tfoot td")).toHaveCount(4);
+
+  await expect(page.locator(".stat-card").filter({ hasText: "נוסעות עם התראה פעילה במייל על נסיעה מתאימה" })).toBeVisible();
+});
+
 test("shows the passengers of each of the next 7 days (0046)", async ({ page, seed, signIn }) => {
   // A ride in 2 days with one passenger, in a database other tests share.
   const date = israelDate(2);

@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/auth/session";
-import { getAdminGroups, getAdminStats, getDailyStats, getEmailStats, getPlaces, getUpcomingPassengers } from "@/lib/admin/data";
+import { getAdminGroups, getAdminStats, getDailyStats, getEmailStats, getPlaces, getUpcomingPassengers, getWeeklyStats } from "@/lib/admin/data";
 import { AdminStatsSection, EmailStatsSection } from "@/components/admin/AdminStatsSection";
 import { DailyChartsSection } from "@/components/admin/DailyChartsSection";
+import { WeeklyStatsSection } from "@/components/admin/WeeklyStatsSection";
 import { UpcomingPassengersSection } from "@/components/admin/UpcomingPassengersSection";
 import { GroupsSection, GroupStats } from "@/components/admin/GroupsSection";
 import { PlacesSection } from "@/components/admin/PlacesSection";
@@ -26,10 +27,11 @@ export default function AdminGroupsPage() {
 
 async function AdminGroups() {
   await requireAdmin();
-  const [stats, emailStats, upcoming, days, groups, places] = await Promise.all([
+  const [stats, emailStats, upcoming, weeks, days, groups, places] = await Promise.all([
     getAdminStats(),
     getEmailStats(),
     getUpcomingPassengers(),
+    getWeeklyStats(),
     getDailyStats(),
     getAdminGroups(),
     getPlaces(),
@@ -46,6 +48,7 @@ async function AdminGroups() {
       <GroupStats groups={groups} users={stats.users} />
       <EmailStatsSection stats={emailStats} />
       <UpcomingPassengersSection days={upcoming} />
+      <WeeklyStatsSection weeks={weeks} />
       <DailyChartsSection days={days} />
       <GroupsSection groups={groups} places={places} />
       <PlacesSection places={places} groups={groups} />

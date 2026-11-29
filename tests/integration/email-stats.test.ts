@@ -1,10 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { check, createWorld, DENIED, type User, type World } from "./support/world";
 
-// The admin page's count of who has each email on (0045). Each test checks the
-// change in the counts, since the database holds other tests' data.
+// The admin page's count of who has each email on (0045), and who has a ride
+// alert on (0054). Each test checks the change in the counts, since the
+// database holds other tests' data.
 
-type Stats = { ride_emails: number; daily_email: number; daily_email_updates: number };
+type Stats = { ride_emails: number; daily_email: number; daily_email_updates: number; alert_passengers: number };
 
 let w: World;
 let admin: User;
@@ -16,7 +17,7 @@ async function changeFrom(before: Stats) {
   return Object.fromEntries(Object.entries(after).map(([key, value]) => [key, value - before[key as keyof Stats]]));
 }
 
-const none = { ride_emails: 0, daily_email: 0, daily_email_updates: 0 };
+const none = { ride_emails: 0, daily_email: 0, daily_email_updates: 0, alert_passengers: 0 };
 
 async function setEmails(user: User, columns: Record<string, boolean>) {
   check(await w.service.from("profiles").update(columns).eq("id", user.id));
@@ -50,6 +51,27 @@ describe("email switches (0045)", () => {
     const before = await stats();
     const unfinished = await w.user("Unfinished", { phone: null });
     await setEmails(unfinished, { daily_email_enabled: true });
+    expect(await changeFrom(before)).toEqual(none);
+  });
+
+  it("counts each passenger with an alert that hasn't expired once (0054)", async () => {
+    const [passenger, other] = await Promise.all([w.user("AlertPassenger"), w.user("AlertOther")]);
+    const before = await stats();
+    const save = async (user: User, destination: string) =>
+      check(await user.db.rpc("create_ride_alert", { p_origins: ["city:StatsFrom"], p_destinations: [destination] })) as string;
+
+    const first = await save(passenger, "city:StatsTo");
+    await save(passenger, "city:StatsElsewhere");
+    const others = await save(other, "city:StatsTo");
+    expect(await changeFrom(before)).toEqual({ ...none, alert_passengers: 2 });
+
+    // An expired alert is still there until she saves another, but no longer counts.
+    check(await w.service.from("ride_alerts").update({ expires_at: new Date(Date.now() - 60_000).toISOString() }).eq("id", others));
+    expect(await changeFrom(before)).toEqual({ ...none, alert_passengers: 1 });
+
+    check(await passenger.db.from("ride_alerts").delete().eq("id", first));
+    expect(await changeFrom(before)).toEqual({ ...none, alert_passengers: 1 });
+    check(await passenger.db.from("ride_alerts").delete().eq("passenger_id", passenger.id));
     expect(await changeFrom(before)).toEqual(none);
   });
 
