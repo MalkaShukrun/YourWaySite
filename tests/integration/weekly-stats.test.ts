@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { check, createWorld, daysFromToday, DENIED, weekdayOf, type User, type World } from "./support/world";
 
-// The admin page's weekly table (0054). Each test checks a row's change in
-// the counts, since the database holds other tests' data.
+// The admin page's weekly table (0054), counted as the daily charts were (0042,
+// 0044). Each test checks a row's change in the counts, since the database
+// holds other tests' data.
 
 type Period = "week" | "day" | "this_week" | "total";
 type Row = {
@@ -78,19 +79,17 @@ describe("weekly counts (0054)", () => {
     expect(await changeFrom(beforeTotal)).toEqual(days(3));
   });
 
-  it("adds up to the daily table's days", async () => {
-    const from = lastSunday;
-    const [rows, daily] = await Promise.all([
-      rowsFrom(from),
-      admin.db.rpc("admin_daily_stats", { p_from: from }).then(check) as Promise<(Counts & { day: string })[]>,
-    ]);
-    for (const row of rows) {
-      const inRow = daily.filter((d) => row.first_day <= d.day && d.day <= row.last_day);
-      const sum = (key: keyof Counts) => inRow.reduce((s, d) => s + d[key], 0);
-      expect(row, `${row.period} ${row.first_day}`).toMatchObject({
-        new_users: sum("new_users"), visitors: sum("visitors"), non_driver_visitors: sum("non_driver_visitors"), passengers: sum("passengers"),
-      });
-    }
+  it("adds up: this week is the sum of its days, and the total the sum of the weeks", async () => {
+    const rows = await rowsFrom();
+    const sum = (period: Period) => {
+      const of = rows.filter((r) => r.period === period);
+      return Object.fromEntries(Object.keys(none).map((k) => [k, of.reduce((s, r) => s + r[k as keyof Counts], 0)]));
+    };
+    const thisWeek = rows.find((r) => r.period === "this_week")!;
+    const total = rows.find((r) => r.period === "total")!;
+    expect(thisWeek).toMatchObject(sum("day"));
+    const weeks = sum("week");
+    expect(total).toMatchObject(Object.fromEntries(Object.keys(none).map((k) => [k, weeks[k] + thisWeek[k as keyof Counts]])));
   });
 
   it("counts a new member, and a driver among everyone but not among those without a route", async () => {
@@ -110,9 +109,36 @@ describe("weekly counts (0054)", () => {
     for (const row of before) expect(await changeFrom(row)).toEqual({ ...none, passengers: 2 });
   });
 
-  it("is for admins only", async () => {
+  it("leaves out members who haven't finished sign-up", async () => {
+    const before = await rowOf("total");
+    const unfinished = await w.user("Unfinished", { phone: null });
+    check(await unfinished.db.rpc("record_visit"));
+    expect(await changeFrom(before)).toEqual(none);
+  });
+
+  it("leaves out a cancelled booking, a cancelled date and a ride still to come", async () => {
+    const [driver, passenger] = await Promise.all([w.user("Driver"), w.user("Passenger")]);
+    const [cancelledBooking, cancelledDate, upcoming] = await Promise.all([
+      w.route(driver, { date: lastMonday }),
+      w.route(driver, { date: lastMonday }),
+      w.route(driver, { date: today, time: "23:59" }),
+    ]);
+    const before = await rowOf("total");
+
+    const booking = await w.bookDirectly(passenger, cancelledBooking, lastMonday);
+    check(await w.service.from("bookings").update({ status: "cancelled" }).eq("id", booking));
+    await w.bookDirectly(passenger, cancelledDate, lastMonday);
+    check(await w.service.from("ride_exceptions").insert({ route_id: cancelledDate.id, ride_date: lastMonday, cancelled: true }));
+    await w.bookDirectly(passenger, upcoming, today);
+
+    expect(await changeFrom(before)).toEqual(none);
+  });
+
+  it("is for admins only, and keeps the visits closed to direct reads", async () => {
     const member = await w.user("Member");
     expect(check(await member.db.rpc("admin_weekly_stats", { p_from: lastSunday }))).toEqual([]);
     expect((await w.anon.rpc("admin_weekly_stats", { p_from: lastSunday })).error?.code).toBe(DENIED);
+    expect((await w.anon.rpc("record_visit")).error?.code).toBe(DENIED);
+    expect(check(await admin.db.from("daily_visits").select("day"))).toEqual([]);
   });
 });

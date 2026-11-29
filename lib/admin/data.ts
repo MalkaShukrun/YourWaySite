@@ -100,19 +100,9 @@ export async function getEmailStats(): Promise<EmailStats> {
   return data;
 }
 
-export type DailyStats = { day: string; new_users: number; visitors: number; non_driver_visitors: number; passengers: number };
-
-// The day the admin page's daily charts start.
-const DAILY_STATS_FROM = "2026-10-27";
-
-// One row a day from DAILY_STATS_FROM to today (0042_daily_visits.sql,
-// 0044_daily_passengers.sql). The function returns them to admins only.
-export async function getDailyStats(): Promise<DailyStats[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("admin_daily_stats", { p_from: DAILY_STATS_FROM });
-  if (error) throw new Error(error.message);
-  return data ?? [];
-}
+// The admin page's weekly table starts with this day's week: the first day
+// visits were recorded (0042_daily_visits.sql).
+const STATS_FROM = "2026-10-27";
 
 export type WeeklyStats = {
   // A whole week before this one, a day of this week, this week so far, or
@@ -126,17 +116,17 @@ export type WeeklyStats = {
   passengers: number;
 };
 
-// Each whole week, Sunday to Saturday, from DAILY_STATS_FROM's week; this
+// Each whole week, Sunday to Saturday, from STATS_FROM's week; this
 // week's days one by one and this week so far; then the total
 // (0054_admin_weekly_stats.sql). The function returns them to admins only.
 export async function getWeeklyStats(): Promise<WeeklyStats[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("admin_weekly_stats", { p_from: DAILY_STATS_FROM });
+  const { data, error } = await supabase.rpc("admin_weekly_stats", { p_from: STATS_FROM });
   if (error) throw new Error(error.message);
   return data ?? [];
 }
 
-export type UpcomingDay ={ day: string; rides: number; seats: number; passengers: number };
+export type UpcomingDay = { day: string; rides: number; seats: number; passengers: number };
 
 // One row a day from today to 6 days ahead (0046_admin_upcoming_passengers.sql).
 // The function returns them to admins only.

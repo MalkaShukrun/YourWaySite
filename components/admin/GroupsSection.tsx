@@ -11,7 +11,7 @@ import { carIconProps, iconProps } from "@/components/ui/icon";
 // Render only for admins (the caller checks with requireAdmin and loads the groups).
 
 // The users, routes and groups totals; the page puts the email counts and the
-// daily charts under them.
+// weekly table under them.
 export function GroupStats({ groups, users }: { groups: AdminGroup[]; users: number }) {
   const active = activeRouteTotals(groups);
 

@@ -5598,13 +5598,16 @@ grant execute on function public.update_ride_alert to authenticated;
 -- Run after 0053_edit_ride_alerts.sql. Safe to run again.
 --
 -- The weekly table: each whole week, Sunday to Saturday by Israel's date —
--- this week day by day and as a whole — and a total, with the daily table's
--- counts (0042, 0044) added up: a member counts once for each day she came in.
+-- this week day by day and as a whole — and a total, counted as the daily
+-- charts it replaces were (0042, 0044), so admin_daily_stats goes.
 --
 -- The email counts (0045) also count the passengers who have an alert (0051)
 -- that hasn't expired.
 
 -- ─── Weekly counts ───────────────────────────────────────────────────────────
+
+-- The admin page no longer shows a table of days.
+drop function if exists public.admin_daily_stats(date);
 
 -- The counts from the Sunday of p_from's week to today, a row per period:
 -- - 'week':      each whole week before this one, oldest first;
@@ -5612,11 +5615,12 @@ grant execute on function public.update_ride_alert to authenticated;
 -- - 'this_week': this week up to today;
 -- - 'total':     the whole time.
 -- first_day and last_day are the days a row counts; each row is the sum of
--- admin_daily_stats' days. Members who finished sign-up only, and a member
--- counts once for each day she came in; one without a route is one who came
--- in on a day she hadn't added any yet. Passengers count as there: each
--- departed booking, so out and back count twice. Returns no rows to anyone
--- but admins.
+-- its days. Members who finished sign-up only, and a member counts once for
+-- each day she came in (daily_visits, 0042); one without a route is one who
+-- came in on a day she hadn't added any yet, removed ones included. Passengers
+-- (0044): each active booking on a ride that has left, guests included, so out
+-- and back count twice, leaving out dates the driver cancelled; today counts
+-- only rides that have left so far. Returns no rows to anyone but admins.
 -- Dropped first, so a re-run can change the returned columns.
 drop function if exists public.admin_weekly_stats(date);
 

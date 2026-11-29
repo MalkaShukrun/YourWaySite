@@ -77,7 +77,7 @@ function isIdle(request: NextRequest) {
 const VISIT_COOKIE = "yw_visit";
 
 // Marks the member as having come in today (Israel's date), for the admin
-// page's daily charts (0042). The cookie keeps it to one call a day.
+// page's weekly table (0042, 0054). The cookie keeps it to one call a day.
 async function recordVisit(supabase: SupabaseClient, request: NextRequest, response: NextResponse, userId: string) {
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(new Date());
   const visit = `${userId}:${today}`;

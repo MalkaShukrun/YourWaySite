@@ -361,7 +361,7 @@ test("shows the totals and the group list", async ({ page, seed, signIn }) => {
   await expect(page.getByRole("heading", { name: "כל הקבוצות" })).toBeVisible();
 });
 
-test("shows the daily charts from 27.10, and counts the admin's own visit today (0042)", async ({ page, seed, signIn }) => {
+test("shows this week day by day and in total, each whole week before it, and the totals (0054)", async ({ page, seed, signIn }) => {
   const admin = await seed.user("Admin", { admin: true });
   const visitsToday = async () =>
     (await seed.service.from("daily_visits").select("day").eq("user_id", admin.id).eq("day", israelDate(0))).data?.length;
@@ -369,26 +369,11 @@ test("shows the daily charts from 27.10, and counts the admin's own visit today 
 
   await signIn(page, admin);
   await page.goto("/admin/groups");
-  await expect(page.getByRole("heading", { name: "פעילות יומית" })).toBeVisible();
-  // The table is open; the charts fold under it.
-  await expect(page.locator(".daily-table tbody tr").first()).toContainText(shortDate(israelDate(0)));
-  await expect(page.locator(".daily-table tfoot th")).toHaveText(["סה״כ", "ממוצע יומי"]);
-  await expect(page.locator(".daily-chart").first()).toBeHidden();
-  await page.getByText("הצגה כגרפים").click();
-  for (const title of ["משתמשות חדשות", "נוסעות שהן לא נהגות", "כל מי שנכנסה לאתר"]) {
-    await expect(page.locator(".daily-chart").filter({ hasText: title })).toBeVisible();
-  }
-  const bars = page.locator(".daily-chart").first().locator(".daily-bars li");
-  await expect(bars.first()).toHaveAttribute("aria-label", /27\.10/);
-  await expect(bars.last()).toHaveAttribute("aria-label", new RegExp(`^${shortDate(israelDate(0))}:`));
-  expect(await visitsToday()).toBe(1);
-});
-
-test("shows this week day by day and in total, each whole week before it, and the totals (0054)", async ({ page, seed, signIn }) => {
-  await signIn(page, await seed.user("Admin", { admin: true }));
-  await page.goto("/admin/groups");
 
   await expect(page.getByRole("heading", { name: "פעילות שבועית" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "פעילות יומית" })).toHaveCount(0);
+  // Her own visit today is counted (0042).
+  expect(await visitsToday()).toBe(1);
   const table = page.locator(".weekly-table table");
   await expect(table.locator("thead th")).toHaveText([
     "שבוע / יום", "משתמשות חדשות", "נוסעות שהן לא נהגות", "כל מי שנכנסה לאתר", "נוסעות שנסעו עם נהגת",
