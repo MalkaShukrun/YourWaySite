@@ -319,6 +319,19 @@ test.describe("inactivity (spec A8)", () => {
     await expect(page).toHaveURL(/\/login$/);
   });
 
+  // A background tab or a sleeping device checks late: the server's limit has
+  // passed too, and it answers the page's sign-out with its own redirect.
+  test("at 10 idle minutes she reaches sign-in even when the server signed her out first", async ({ page, seed, signIn, baseURL }) => {
+    await signIn(page, await seed.user("Idle"));
+    await page.clock.install();
+    await openWithTimer(page, "/my-rides");
+    await page.context().addCookies([{ name: "yw_active", value: String(Date.now() - 12 * 60_000), url: baseURL! }]);
+
+    await page.clock.fastForward("10:01");
+    await expect(page).toHaveURL(/\/login\?reason=idle$/);
+    await expect(page.getByText("התנתקת אוטומטית אחרי 10 דקות ללא פעילות. אפשר להתחבר שוב.")).toBeVisible();
+  });
+
   test("the server signs her out too, after a closed tab", async ({ page, seed, signIn, baseURL }) => {
     await signIn(page, await seed.user("Idle"));
     await page.context().addCookies([{ name: "yw_active", value: String(Date.now() - 12 * 60_000), url: baseURL! }]);

@@ -67,7 +67,14 @@ export function IdleLogout() {
       try {
         await signOutIdle();
       } catch {
-        t.signingOut = false; // offline: tried again on the next check
+        if (!navigator.onLine) {
+          t.signingOut = false; // tried again on the next check
+          return;
+        }
+        // The server signed her out first (a background tab or a sleeping device
+        // is checked late) and answered the action with its own redirect to
+        // sign-in, which an action can't follow. A full page load can.
+        window.location.assign(IDLE_LOGIN_PATH);
       }
     });
   }, []);
