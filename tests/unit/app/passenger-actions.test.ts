@@ -11,7 +11,7 @@ const sb = vi.hoisted(() => ({ mock: null as unknown as ReturnType<typeof create
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => sb.mock.client }));
 vi.mock("@/lib/auth/session", () => ({ requireUser: vi.fn(async () => ({ id: ID.user })) }));
 sb.mock = createSupabaseMock();
-const { bookRide, cancelBooking, cancelRideAlert, createRideAlert, setBookingPaid } = await import("@/app/(app)/(passenger)/actions");
+const { bookRide, cancelBooking, cancelRideAlert, createRideAlert, setBookingPaid, updateRideAlert } = await import("@/app/(app)/(passenger)/actions");
 
 const booking = (dates: string[]) => ({ routeId: ID.route, dates, pickupStopId: ID.pickup, dropoffStopId: ID.dropoff });
 const bookedDates = () => sb.mock.client.rpc.mock.calls.map(([, args]) => (args as { p_date: string }).p_date);
@@ -199,6 +199,37 @@ describe("createRideAlert (spec C10)", () => {
     ["a malformed time", alert({ fromTime: "7am" })],
   ])("refuses %s without calling the database", async (_, input) => {
     expect((await createRideAlert(input)).error).toBeTruthy();
+    expect(sb.mock.client.rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe("updateRideAlert (spec C11)", () => {
+  const alert = { origins: ["city:בית שמש"], destinations: ["city:ירושלים"] };
+
+  it("updates her alert with the places and ranges she set, and reloads the list", async () => {
+    expect(await updateRideAlert(ID.booking, { ...alert, endDate: "2026-11-04", fromTime: "07:00" })).toEqual({});
+    expect(sb.mock.client.rpc).toHaveBeenCalledWith("update_ride_alert", {
+      p_alert_id: ID.booking,
+      p_origins: ["city:בית שמש"],
+      p_destinations: ["city:ירושלים"],
+      p_start_date: null,
+      p_end_date: "2026-11-04",
+      p_from_time: "07:00",
+      p_until_time: null,
+    });
+    expect(refresh).toHaveBeenCalled();
+  });
+
+  // The other codes share createRideAlert's messages, tested above.
+  it("tells her when the alert is gone, without reloading", async () => {
+    sb.mock.onRpc("update_ride_alert", { error: { message: "ALERT_NOT_FOUND" } });
+    expect(await updateRideAlert(ID.booking, alert)).toEqual({ error: "ההתראה לא נמצאה — ייתכן שבוטלה או שפג תוקפה." });
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("refuses a malformed id or alert without calling the database", async () => {
+    expect((await updateRideAlert("x", alert)).error).toBe("ההתראה לא נמצאה — ייתכן שבוטלה או שפג תוקפה.");
+    expect((await updateRideAlert(ID.booking, { ...alert, origins: [] })).error).toBeTruthy();
     expect(sb.mock.client.rpc).not.toHaveBeenCalled();
   });
 });

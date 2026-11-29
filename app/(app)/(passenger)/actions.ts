@@ -129,6 +129,7 @@ const ALERT_ERRORS: Record<string, string> = {
   ALERT_LIMIT: "הגעת למגבלה של 3 התראות פעילות — בטלי התראה קיימת כדי להוסיף חדשה.",
   ALERT_DUPLICATE: "כבר יש לך התראה עם אותם מקומות, תאריכים ושעות.",
   INVALID_ALERT: "יש לבחור מקום יציאה, יעד ותאריכים תקינים.",
+  ALERT_NOT_FOUND: "ההתראה לא נמצאה — ייתכן שבוטלה או שפג תוקפה.",
 };
 
 const alertSchema = z
@@ -142,7 +143,17 @@ const alertSchema = z
   })
   .refine((a) => !a.startDate || !a.endDate || a.startDate <= a.endDate);
 
-// "עדכנו אותי כשתהיה נסיעה": saves an alert from the form on the search page.
+// The alert's fields as create_ride_alert and update_ride_alert take them.
+const alertParams = (a: z.infer<typeof alertSchema>) => ({
+  p_origins: a.origins,
+  p_destinations: a.destinations,
+  p_start_date: a.startDate ?? null,
+  p_end_date: a.endDate ?? null,
+  p_from_time: a.fromTime ?? null,
+  p_until_time: a.untilTime ?? null,
+});
+
+// "עדכנו אותי": saves an alert from the form on the search page.
 // The database checks the limit of 3, duplicates and past dates. A time range
 // may cross midnight, so "from" after "until" is kept as it is.
 export async function createRideAlert(input: z.infer<typeof alertSchema>) {
@@ -150,17 +161,25 @@ export async function createRideAlert(input: z.infer<typeof alertSchema>) {
   const parsed = alertSchema.safeParse(input);
   if (!parsed.success) return { error: ALERT_ERRORS.INVALID_ALERT };
 
-  const a = parsed.data;
   const supabase = await createClient();
-  const { error } = await supabase.rpc("create_ride_alert", {
-    p_origins: a.origins,
-    p_destinations: a.destinations,
-    p_start_date: a.startDate ?? null,
-    p_end_date: a.endDate ?? null,
-    p_from_time: a.fromTime ?? null,
-    p_until_time: a.untilTime ?? null,
-  });
+  const { error } = await supabase.rpc("create_ride_alert", alertParams(parsed.data));
   if (error) return { error: messageForCode(error, ALERT_ERRORS) };
+  return {};
+}
+
+// "עריכה" on one of her alerts in "ההתראות שלי" (/alerts): the same form and
+// checks as saving one, but not the limit (update_ride_alert, 0053).
+export async function updateRideAlert(alertId: string, input: z.infer<typeof alertSchema>) {
+  await requireUser();
+  if (!z.uuid().safeParse(alertId).success) return { error: ALERT_ERRORS.ALERT_NOT_FOUND };
+  const parsed = alertSchema.safeParse(input);
+  if (!parsed.success) return { error: ALERT_ERRORS.INVALID_ALERT };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("update_ride_alert", { p_alert_id: alertId, ...alertParams(parsed.data) });
+  if (error) return { error: messageForCode(error, ALERT_ERRORS) };
+
+  refresh();
   return {};
 }
 

@@ -93,7 +93,7 @@ test.describe("ride alerts", () => {
     ]);
   });
 
-  test("doesn't offer an alert when a seat is free", async ({ page, seed, signIn }) => {
+  test("doesn't offer an alert when a seat is free",async ({ page, seed, signIn }) => {
     const { groupId, origin, destination } = await groupPicks(seed);
     const driver = await seed.user("Driver");
     await seed.route(driver, { groupId, date: israelDate(3) });
@@ -129,6 +129,31 @@ test.describe("ride alerts", () => {
     await page.getByRole("button", { name: ALERT_BUTTON, exact: true }).click();
     await page.getByRole("button", { name: "שמירה" }).click();
     await expect(page.locator(".form-alert")).toHaveText("הגעת למגבלה של 3 התראות פעילות — בטלי התראה קיימת כדי להוסיף חדשה.");
+  });
+
+  // The form is the one "עדכנו אותי" opens, so this covers its swap button too.
+  test("edits an alert from her alerts, filled from it (spec C11)", async ({ page, seed, signIn }) => {
+    const { origin, destination } = await groupPicks(seed);
+    const passenger = await seed.user("Passenger");
+    const { data: id } = await passenger.db.rpc("create_ride_alert", {
+      p_origins: [origin], p_destinations: [destination], p_from_time: "07:00", p_until_time: "09:00",
+    });
+    await signIn(page, passenger);
+
+    await page.goto("/alerts");
+    await alertRows(page).getByRole("button", { name: "עריכה" }).click();
+    const dialog = page.getByRole("dialog", { name: "עריכת התראה" });
+    await expect(dialog.getByRole("button", { name: /יציאה משעה: 07:00/ })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: /עד שעה: 09:00/ })).toBeVisible();
+    await dialog.getByRole("button", { name: "החלפת כיוון" }).click();
+    await dialog.getByRole("button", { name: "כל שעה" }).click();
+    await dialog.getByRole("button", { name: "שמירה" }).click();
+
+    await expect(dialog).toBeHidden();
+    await expect(toast(page, "ההתראה עודכנה")).toBeVisible();
+    await expect(alertRows(page)).toContainText("כל תאריך וכל שעה");
+    const { data } = await seed.service.from("ride_alerts").select("id, origins, destinations, from_time, until_time").eq("passenger_id", passenger.id);
+    expect(data).toEqual([{ id, origins: [destination], destinations: [origin], from_time: null, until_time: null }]);
   });
 
   test("is in the menu of both modes, and keeps the mode", async ({ page, seed, signIn }) => {

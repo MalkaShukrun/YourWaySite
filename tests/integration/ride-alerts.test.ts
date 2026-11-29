@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { check, createWorld, daysFromToday, DENIED, type User, type World } from "./support/world";
 
-// Ride alerts (spec C10, C11, A7): saving one, the limit and duplicates, which
+// Ride alerts (spec C10, C11, A7): saving and editing one, the limit and duplicates, which
 // new routes match it, and what claim_alert_emails hands the Edge Function.
 
 type Alert = Record<string, unknown> & { id: string };
@@ -150,6 +150,66 @@ describe("saving an alert", () => {
       expect((await createAlert(passenger, fields)).error?.message).toContain("INVALID_ALERT");
     }
     expect(await alertsOf(passenger)).toEqual([]);
+  });
+});
+
+describe("editing an alert (0053)", () => {
+  const updateAlert = (user: User, id: string, fields: Record<string, unknown> = {}) =>
+    user.db.rpc("update_ride_alert", { p_alert_id: id, p_origins: [place.origin], p_destinations: [place.destination], ...fields });
+
+  it("updates her alert, its expiry from the new dates", async () => {
+    const id = check(await createAlert(passenger)) as string;
+    check(await updateAlert(passenger, id, {
+      p_origins: [place.destination], p_destinations: [place.origin], p_end_date: inDays(3), p_from_time: "22:00", p_until_time: "02:00",
+    }));
+    const [alert] = await alertsOf(passenger);
+    expect(alert).toMatchObject({
+      id, origins: [place.destination], destinations: [place.origin], start_date: null, end_date: inDays(3), from_time: "22:00:00", until_time: "02:00:00",
+    });
+    const endOfDay = check(await w.service.rpc("departure_at", { p_date: inDays(4), p_time: "00:00" })) as string;
+    expect(Date.parse(alert.expires_at as string)).toBe(Date.parse(endOfDay));
+  });
+
+  it("isn't held back by the limit", async () => {
+    for (const time of ["06:00", "07:00", "08:00"]) check(await createAlert(passenger, { p_from_time: time }));
+    const [first] = await alertsOf(passenger);
+    check(await updateAlert(passenger, first.id, { p_from_time: "09:00" }));
+    expect((await alertsOf(passenger)).map((a) => a.from_time)).toEqual(["09:00:00", "07:00:00", "08:00:00"]);
+  });
+
+  // What saving refuses is checked by the same helper (check_ride_alert), tested above: one case here.
+  it("refuses a duplicate of another of her alerts, and what saving refuses", async () => {
+    check(await createAlert(passenger));
+    const id = check(await createAlert(passenger, { p_from_time: "07:00" })) as string;
+    expect((await updateAlert(passenger, id)).error?.message).toContain("ALERT_DUPLICATE");
+    expect((await updateAlert(passenger, id, { p_start_date: inDays(-1) })).error?.message).toContain("INVALID_ALERT");
+    // Saved as it was: the same values again are fine.
+    check(await updateAlert(passenger, id, { p_from_time: "07:00" }));
+  });
+
+  it("can't be updated directly, nor its checks called", async () => {
+    const id = check(await createAlert(passenger)) as string;
+    const { error } = await passenger.db.from("ride_alerts").update({ expires_at: new Date(Date.now() + 365 * 86_400_000).toISOString() }).eq("id", id);
+    expect(error?.code).toBe(DENIED);
+    const { error: helper } = await passenger.db.rpc("check_ride_alert", {
+      p_origins: [place.origin], p_destinations: [place.destination], p_start_date: null, p_end_date: null,
+    });
+    expect(helper?.code).toBe(DENIED);
+  });
+
+  it("can't edit another passenger's alert, or an expired one", async () => {
+    const id = check(await createAlert(passenger)) as string;
+    expect((await updateAlert(other, id, { p_from_time: "07:00" })).error?.message).toContain("ALERT_NOT_FOUND");
+    check(await w.service.from("ride_alerts").update({ expires_at: new Date(Date.now() - 1000).toISOString() }).eq("id", id));
+    expect((await updateAlert(passenger, id, { p_from_time: "07:00" })).error?.message).toContain("ALERT_NOT_FOUND");
+    expect((await alertsOf(passenger))[0]).toMatchObject({ from_time: null });
+  });
+
+  it("drops the emails still waiting for what it asked before", async () => {
+    const id = check(await createAlert(passenger)) as string;
+    await w.route(driver, { groupId, date: inDays(3) });
+    check(await updateAlert(passenger, id, { p_from_time: "06:00" }));
+    expect(await claim()).toEqual([]);
   });
 });
 

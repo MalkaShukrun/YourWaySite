@@ -540,6 +540,8 @@ fieldset.editor-section { min-width: 0; margin: 0; border-top: 0; border-inline:
 @keyframes ride-alert-saved-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ride-alert-saved, .ride-alert-saved-link svg { animation: none; transition: none; } }
 .form-grid.ride-alert-fields { grid-template-columns: 1fr 1fr; }
+/* "מאיפה" and "לאן" with the swap button between them, as in the search. */
+.ride-alert-places { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 11px; align-items: end; }
 /* Two columns wide enough for a date in full ("28 בנובמבר 2026"). */
 .small-modal:has(.ride-alert-fields) { width: min(560px, 100%); }
 /* The calendar and the time list open up, over the fields above. */
@@ -710,6 +712,9 @@ fieldset.editor-section { min-width: 0; margin: 0; border-top: 0; border-inline:
   .alert-row .activity-route { grid-row: 1; }
   .activity-row.alert-row > .row-actions { grid-column: 2; }
   .form-grid.ride-alert-fields { grid-template-columns: 1fr; }
+  /* One above the other, the swap button beside both (turned, from globals.css). */
+  .ride-alert-places { grid-template-columns: minmax(0, 1fr) auto; }
+  .ride-alert-places > .field:last-child { grid-column: 1; }
   .paid-pill { display: none; }
   .form-grid { grid-template-columns: 1fr; }
   .onboarding-card .form-grid .field:last-child, .profile-panel .form-grid .field:last-child { grid-column: auto; }

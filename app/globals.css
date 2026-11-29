@@ -90,6 +90,14 @@ a.nav-item { text-decoration: none; }
 /* At the far end of the header, the same place on every card. */
 .today-chevron { flex: 0 0 auto; margin-inline-start: auto; color: #66736C; transition: transform .2s; }
 .today-card.open .today-chevron { transform: rotate(180deg); }
+/* On wide screens the header's actions sit between the ride and the chevron,
+   so the chevron is pinned past them in the header's end padding (still
+   inside the toggle, so clicking it opens the card). On phones the actions
+   wrap to their own row and the chevron stays at the end of the first. */
+@media (min-width: 781px) {
+  .today-header { position: relative; padding-inline-end: 72px; }
+  .today-header .today-chevron { position: absolute; inset-inline-end: 25px; top: 50%; margin-top: -10px; }
+}
 .today-card.collapsed .today-header { border-bottom: 0; }
 /* Each day is one card holding its rides' cards. */
 .week-day { background: #fff; border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 4px 18px rgba(40,65,56,.035); padding: 18px 20px; }

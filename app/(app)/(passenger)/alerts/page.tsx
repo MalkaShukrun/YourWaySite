@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { BellRing } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
-import { formatRideDate } from "@/lib/utils/dates";
+import { formatRideDate, israelToday } from "@/lib/utils/dates";
 import { getMyAlerts, getRideGroups } from "@/lib/rides/data";
 import { getDailyEmailValues, getRideEmailsValues } from "@/lib/profile/data";
 import { DailyEmailForm } from "@/components/profile/DailyEmailForm";
@@ -12,13 +12,14 @@ import { MAX_RIDE_ALERTS } from "@/lib/rides/types";
 import { alertDates, alertLastDay, alertTimes } from "@/lib/rides/alerts";
 import { describePlaces, fullPlaces, placeNames } from "@/lib/rides/recentSearches";
 import { CancelAlertButton } from "@/components/passenger/CancelAlertButton";
+import { EditAlertButton } from "@/components/passenger/EditAlertButton";
 import { Toast } from "@/components/ui/Toast";
 import { iconProps } from "@/components/ui/icon";
 
 export const metadata: Metadata = { title: "ההתראות שלי" };
 
 // "ההתראות שלי" (spec C11), in the passenger menu: her ride alerts that
-// haven't expired, each with "ביטול". The email's "הסרת ההתראה" link opens it
+// haven't expired, each with "עריכה" and "ביטול". The email's "הסרת ההתראה" link opens it
 // with ?alert=<id>: that alert is highlighted, and she decides whether to cancel it.
 // Below them, her email settings: the emails about her rides (A7) and the driver's daily email (D7).
 export default function AlertsPage({ searchParams }: PageProps<"/alerts">) {
@@ -34,12 +35,13 @@ export default function AlertsPage({ searchParams }: PageProps<"/alerts">) {
 
 async function MyAlerts({ searchParams }: Pick<PageProps<"/alerts">, "searchParams">) {
   const user = await requireUser();
-  const [query, alerts, groups, rideEmails, dailyEmail] = await Promise.all([
+  const [query, alerts, groups, rideEmails, dailyEmail, today] = await Promise.all([
     searchParams,
     getMyAlerts(),
     getRideGroups(),
     getRideEmailsValues(user.id),
     getDailyEmailValues(user.id),
+    israelToday(),
   ]);
   const highlight = typeof query.alert === "string" ? query.alert : undefined;
   const places = placeNames(groups);
@@ -80,6 +82,7 @@ async function MyAlerts({ searchParams }: Pick<PageProps<"/alerts">, "searchPara
                   <span>בתוקף עד {formatRideDate(alertLastDay(alert.expires_at))}</span>
                 </div>
                 <div className="row-actions">
+                  <EditAlertButton alert={alert} groups={groups} today={today} />
                   <CancelAlertButton alertId={alert.id} highlighted={highlighted} />
                 </div>
               </div>

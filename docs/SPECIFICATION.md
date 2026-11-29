@@ -103,7 +103,7 @@ Open for booking → Cancelled for this date → Shown as cancelled · never cha
 | Ride search | `/` | All | Greeting, the smart search box “חדש! חיפוש חכם ומהיר” with its arrow (C8) and, when it's focused, her recent searches under it (C9), filter bar (“מאיפה” and “לאן” with a swap button, date; departure from/until and ride type behind the filters icon; “ניקוי”; “חיפוש”), result cards for the next 7 days. Each recurring route appears as one card with a chip per date showing free seats. With no results, “עדכנו אותי כשתהיה נסיעה”; on a full card, “עדכנו אותי” (C10). |
 | Ride details and booking | `/ride/[id]?date=` | All | Day picker (recurring), pickup and drop-off choice, price total, booking button, route map, driver card (contact details only after booking), vehicle, note. |
 | My rides | `/my-rides` | Passenger | Tabs “נסיעות קרובות” (upcoming) and “היסטוריה” (past, newest first). Each row: time, date, route, price, stops, driver contact, cancel button, and “הנהגת ביטלה את הנסיעה” when the driver cancelled. |
-| My alerts | `/alerts?alert=` | Passenger | Her ride alerts with “N מתוך 3”, each with its places, dates, times, last valid day and “ביטול”; the one named in `?alert=` highlighted (C11). In the passenger menu only. |
+| My alerts | `/alerts?alert=` | Passenger | Her ride alerts with “N מתוך 3”, each with its places, dates, times, last valid day, “עריכה” and “ביטול”; the one named in `?alert=` highlighted (C11). In the passenger menu only. |
 | Payments | `/payments` | Passenger | Month picker (this month and the 3 before), totals for the month (total, paid, left to pay), one row per charged ride with a paid/unpaid toggle, and an all-time unpaid balance per driver. |
 | Weekly dashboard | `/dashboard?date=` | Driver | Week (Sunday–Saturday) containing the chosen date. Totals for the week; one folding section per day that has rides; one card per ride with its passengers and contact details, the day's stops, a map, cancel-for-date and add-passenger controls. |
 | My routes | `/routes` | Driver | Tabs “מסלולים פעילים” (active), “היסטוריה” (one-time rides that departed) and “מסלולים מבוטלים” (one-time rides cancelled for their date). Every card has “שכפול נסיעה” (F2, F3). |
@@ -565,7 +565,7 @@ Nothing.
 #### C10. A passenger asks to hear when a matching ride is published, or a seat opens
 
 **Trigger:** One of two entry points, which open the same form and save the same kind of alert:
-- Her search finds no rides, and she presses “עדכנו אותי כשתהיה נסיעה” under the results.
+- Her search finds no rides, and she presses “עדכנו אותי” under the results.
 - A ride card in the results is full (every date on it full), and she presses its “עדכנו אותי” (named “עדכנו אותי כשיתפנה מקום”, shown on hover; the same size as the other cards' buttons). Her own rides never offer it.
 
 **Driver side**
@@ -575,7 +575,7 @@ Nothing when the alert is saved. When she later publishes a new route that match
 **Passenger side**
 
 - No results: the button is inside the “לא נמצאו נסיעות מתאימות” card, under “נסי לשנות את הסינון, או הגדירי התראה לנסיעה מתאימה.”. Results that are all full show no banner: each full card has its own button, in place of the booking button. A card with a free date has none.
-- It opens “התראה על נסיעה” (“נשלח לך מייל כשנהגת תפרסם נסיעה חדשה שמתאימה, או כשיתפנה מקום בנסיעה מלאה שמתאימה. …”): “מאיפה” and “לאן” (required, one or more cities or places, as in search), “מתאריך” and “עד תאריך”, “יציאה משעה” and “עד שעה”. From no results, filled from the search: its places, its date in both date fields (or empty), its times. From a card, filled from the card: its two places, its first date as “מתאריך” and its last as “עד תאריך”, no times. She can change any of them before “שמירת ההתראה”; “כל שעה” empties both times. A time range may cross midnight (“22:00–02:00”), so it isn't swapped as the search's is.
+- It opens “התראה על נסיעה” (“מייל כשתפורסם נסיעה מתאימה או יתפנה בה מקום. תוקף: עד תאריך הסיום, או 7 ימים.”): “מאיפה” and “לאן” (required, one or more cities or places, as in search), “מתאריך” and “עד תאריך”, “יציאה משעה” and “עד שעה”. From no results, filled from the search: its places, its date in both date fields (or empty), its times. From a card, filled from the card: its two places, its first date as “מתאריך” and its last as “עד תאריך”, no times. She can change any of them before “שמירה”; the button between “מאיפה” and “לאן” (“החלפת כיוון”, two arrows, as in the search) swaps them; “כל שעה” empties both times. A time range may cross midnight (“22:00–02:00”), so it isn't swapped as the search's is.
 - Saved: the button gives way to a light-green confirmation with a check mark and “ההתראה נשמרה, להתראות שלי ←”, where “להתראות שלי” links to her alerts (C11). Under no results, a second line adds “נשלח לך מייל כשתפורסם נסיעה מתאימה או יתפנה בה מקום.”. On a card, it's compact: the check and the link only (“ההתראה נשמרה” is still read out to screen readers).
 - Refused with “הגעת למגבלה של 3 התראות פעילות — בטלי התראה קיימת כדי להוסיף חדשה.” when she has 3; with “כבר יש לך התראה עם אותם מקומות, תאריכים ושעות.” for an exact duplicate.
 - When a newly published route matches, she gets “נמצאה נסיעה מתאימה: [מוצא] ← [יעד]” within about 5 minutes (A7): the matching dates (the first 7, “ועוד N” after), the departure time, the price and the driver's name; “כדאי לבדוק שעדיין יש מקום פנוי — ייתכן שהנסיעה התמלאה בינתיים.”; a link to the ride; each alert that fired, with “הסרת ההתראה” (to C11 with that alert highlighted); and a link to “ההתראות שלי”.
@@ -602,7 +602,8 @@ Nothing.
 
 **Passenger side**
 
-- A page of its own, “התראות פעילות” with “נשלח לך מייל כשתפורסם נסיעה חדשה שמתאימה, או כשיתפנה מקום בנסיעה מלאה שמתאימה” and “N מתוך 3”. Each row: the places at each end (each city in bold with its neighborhoods in brackets, as in C9), the date range and “יציאה …” times she set (or “כל תאריך וכל שעה”), “בתוקף עד …” (the last day it's valid), and “ביטול”.
+- A page of its own, “התראות פעילות” with “נשלח לך מייל כשתפורסם נסיעה חדשה שמתאימה, או כשיתפנה מקום בנסיעה מלאה שמתאימה” and “N מתוך 3”. Each row: the places at each end (each city in bold with its neighborhoods in brackets, as in C9), the date range and “יציאה …” times she set (or “כל תאריך וכל שעה”), “בתוקף עד …” (the last day it's valid), “עריכה” and “ביטול”.
+- “עריכה” opens the alert form (C10) as “עריכת התראה”, filled from the alert (a start date already past opens as today). “שמירה” updates it, with “ההתראה עודכנה”. It's refused, as when saving, for a duplicate of another of her alerts; the limit of 3 doesn't apply.
 - “ביטול” deletes it at once, with “ההתראה בוטלה”.
 - From the email's “הסרת ההתראה” link, the page opens with that alert highlighted and scrolled into view; nothing is cancelled until she presses its “ביטול”. The link needs her signed in, like every app page (A2).
 - No alerts: “אין לך התראות פעילות”, “לא מצאת נסיעה? הגדירי התראה ונשלח לך מייל כשתפורסם אחת מתאימה.”, and “מציאת נסיעה”.
@@ -611,7 +612,7 @@ Nothing.
 
 `/alerts` (`?alert=<id>` from the email), its own page in the passenger menu, between “הנסיעות שלי” and “מעקב תשלומים”. Not in the driver menu.
 
-**Rules:** she reads and cancels only her own; they're deleted with her account. There is no editing — she cancels and saves a new one.
+**Rules:** she reads, edits and cancels only her own; they're deleted with her account. Edits go only through `update_ride_alert` (migration 0053), with the checks of saving except the limit (both use the same checks, `check_ride_alert`). An edited alert expires as if saved at the edit (C10's expiry, from its new dates). Matches still waiting to be emailed are dropped, since they were for what it asked before; what was already sent stays sent, so a ride date she heard about isn't sent again. Routes published before the edit aren't matched against it.
 
 ### D. The driver's day
 
