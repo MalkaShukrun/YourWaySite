@@ -505,15 +505,6 @@ fieldset.editor-section { min-width: 0; margin: 0; border-top: 0; border-inline:
 .day-picker button { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: white; color: #77847d; }
 .day-picker button.active { background: var(--lime); color: var(--green-dark); border-color: #9BC56D; font-weight: 800; }
 .form-grid.compact { padding: 0; gap: 11px; }
-/* The return's seats, price and note, folded under a summary of what they hold. */
-.return-more { border: 1px solid var(--line); border-radius: 10px; padding: 0 14px; }
-.return-more > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 12px 0; cursor: pointer; list-style: none; font-weight: 700; color: var(--green-dark); }
-.return-more > summary::-webkit-details-marker { display: none; }
-.return-more-chevron { margin-inline-start: auto; color: #59665F; transition: transform .15s; }
-.return-more[open] .return-more-chevron { transform: rotate(180deg); }
-.return-more > summary small { color: #59665F; font-size: 15px; font-weight: 600; }
-.return-more[open] > summary { border-bottom: 1px solid var(--line); margin-bottom: 14px; }
-.return-more[open] { padding-bottom: 14px; }
 .price-input > span { color: var(--green); font-weight: 800; }
 .editor-stops { display: flex; flex-direction: column; gap: 7px; margin-bottom: 12px; }
 .editor-stops > div { min-height: 42px; border: 1px solid var(--line); border-radius: 9px; display: flex; align-items: center; gap: 9px; padding: 0 10px; }
@@ -556,9 +547,11 @@ fieldset.editor-section { min-width: 0; margin: 0; border-top: 0; border-inline:
 .return-switch input:disabled { opacity: .5; cursor: not-allowed; }
 .return-switch > span { display: flex; flex-direction: column; gap: 2px; }
 .return-switch small { display: flex; align-items: center; gap: 5px; color: #59665F; font-size: 15px; font-weight: 600; }
-.return-fields { display: flex; flex-direction: column; gap: 14px; margin-top: 16px; }
-.return-days { display: flex; align-items: center; gap: 7px; margin: 0; padding: 9px 12px; border-radius: 10px; background: var(--green-soft); color: var(--green); font-weight: 700; }
-.field-note { color: #59665F; font-size: 14px; }
+/* The return's sections (5–8) look like the outbound's (1–4); the last keeps
+   its line above the footer, as section 5 did alone. */
+.return-section > .editor-section:last-child { border-bottom: 1px solid var(--line); }
+.return-switch + .return-route { margin-top: 16px; }
+.return-days { display: flex; align-items: center; gap: 7px; margin: 0 0 15px; padding: 9px 12px; border-radius: 10px; background: var(--green-soft); color: var(--green); font-weight: 700; }
 .no-reverse-group { margin: 8px 0 0; font-size: 15px; }
 .link-button { align-self: flex-start; border: 0; background: none; padding: 0; color: var(--green); font-weight: 700; text-decoration: underline; cursor: pointer; }
 .return-refill { margin: 6px 0 16px; }

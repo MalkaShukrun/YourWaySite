@@ -179,9 +179,11 @@ a.nav-item { text-decoration: none; }
 /* Time picker — hour and minute columns */
 .time-picker .dropdown-trigger > span { text-align: right; }
 .dropdown-options.time-panel { left: auto; width: 168px; max-height: none; padding: 8px; display: flex; gap: 6px; }
-/* In the search filters the panel lines up with its field. */
+/* In the search filters and the route editor (outbound and return) the panel
+   lines up with its field. */
 .filters .dropdown-options.time-panel,
-.ride-alert-fields .dropdown-options.time-panel { left: 0; width: auto; }
+.ride-alert-fields .dropdown-options.time-panel,
+.editor-form .dropdown-options.time-panel { left: 0; width: auto; }
 .time-column { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .time-column small { text-align: center; color: #8A968F; font-size: 14px; font-weight: 700; }
 .time-column [role="listbox"] { position: relative; height: 216px; overflow-y: auto; scrollbar-width: thin; display: flex; flex-direction: column; gap: 2px; }
@@ -286,6 +288,8 @@ a.nav-item { text-decoration: none; }
 .profile-subgrid { padding: 14px 0 0; }
 /* Route editor — a one-line how-to under the map title */
 .editor-map .panel-title > div { flex: 1; min-width: 0; }
+/* The "הלוך | חזור" switch sits right under the title, with no line between them. */
+.editor-map .panel-title:has(+ .map-leg-switch) { border-bottom: 0; padding-bottom: 14px; }
 .map-hint-line { display: flex; align-items: center; gap: 5px; margin: 6px 0 0; color: #59665F; font-size: 15px; line-height: 1.3; }
 .optional-tag { margin-right: 6px; padding: 2px 8px; border-radius: 10px; background: var(--green-soft); color: var(--green); font-size: 14px; font-weight: 700; vertical-align: middle; }
 .editor-stops .stop-place { width: 30px; height: 30px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 8px; color: #9AA7A0; font-size: 0; }

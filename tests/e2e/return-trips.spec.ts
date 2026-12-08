@@ -59,9 +59,8 @@ test.describe("the driver (spec §5)", () => {
     await page.getByRole("button", { name: "שמירה" }).click();
     await expect(page.locator(".form-alert")).toContainText("שעת החזור צריכה להיות אחרי שעת היציאה");
     await chooseTime(page, "שעת חזור", "17:30");
-    // Seats, price and note are folded under their summary.
-    await expect(section.locator(".return-more summary")).toContainText("4 מקומות פנויים · ₪15");
-    await section.locator(".return-more summary").click();
+    // Seats and price are open, in a section of their own like the outbound's.
+    await expect(section.getByRole("heading", { name: "מקומות ומחיר — נסיעת חזור" })).toBeVisible();
     await section.getByLabel("מחיר לכל נוסעת — נסיעת חזור").fill("12");
     await page.getByRole("button", { name: "שמירה" }).click();
 
@@ -90,7 +89,7 @@ test.describe("the driver (spec §5)", () => {
     await page.goto("/routes");
     await routeCard(page, groups.thereLabel).getByRole("link", { name: "הוספת נסיעה בכיוון ההפוך" }).click();
     await expect(page).toHaveURL(new RegExp(`/routes/new\\?opposite=${evening.id}$`));
-    await expect(page.getByRole("heading", { name: "הנסיעה בכיוון ההפוך" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "הנסיעה בכיוון ההפוך", exact: true })).toBeVisible();
     await expect(page.locator(".return-section")).toContainText("נסיעה נפרדת, מוקדמת או מאוחרת מהנסיעה הקיימת");
     // The group going the other way is chosen for her.
     await expect(page.getByRole("combobox", { name: "קבוצת נסיעה — הנסיעה בכיוון ההפוך" })).toHaveValue(groups.backLabel);

@@ -394,7 +394,7 @@ Not applicable.
 
 **Driver side**
 
-- Section 5 opens with the reverse group selected, the outbound's seats, price and note, and its stops reversed (drop-offs become pickups, last first). The days line repeats the outbound's days or date. The return time starts empty. Seats, price and note are folded under “מקומות, מחיר והערה”, which shows what they hold (“4 מקומות פנויים · ₪15”) and opens on a click, or by itself when one of them is wrong.
+- Section 5 opens with the reverse group selected, the outbound's seats, price and note, and its stops reversed (drop-offs become pickups, last first). The days line repeats the outbound's days or date. The return time starts empty. The return is laid out like the outbound: section 5 holds the switch and its route, then “מתי”, “מקומות ומחיר” and “תחנות איסוף והורדה” for it (sections 6–8, each title ending “— נסיעת חזור”), with seats, price and note open.
 - When no group goes the other way — none between the same places reversed, or several between the same cities and none closer than the others — the return's group stays empty and reads “אין מסלול בכיוון ההפוך. יש לפנות למנהלת המערכת.”; she can still pick any other group.
 - The map gets a “הלוך | חזור” switch; pressing a return stop's pin switches it to “חזור”. “העתקת התחנות מההלוך בסדר הפוך”, above the return's stops, refills them, asking first if she changed them.
 - “שמירה” publishes both or nothing; an error about the return starts with “בנסיעת החזור:”. Success: my routes with “הנסיעה ונסיעת החזור נשמרו ופורסמו”.

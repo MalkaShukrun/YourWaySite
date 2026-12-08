@@ -4,7 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { Controller, useFieldArray, useForm, useWatch, type FieldErrors, type Path } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CalendarDays, Check, ChevronDown, Clock, Info, Lock, MapPin, Plus, Repeat, Route, Users } from "lucide-react";
+import { CalendarDays, Check, Clock, Info, Lock, MapPin, Plus, Repeat, Route, Users } from "lucide-react";
 import { addOppositeRoute, saveRoute, saveRoutePair, updateRoute } from "@/app/(app)/(driver)/actions";
 import { LazyRouteEditorMap } from "@/components/map/LazyMaps";
 import { ConfirmInline } from "@/components/ui/ConfirmInline";
@@ -16,7 +16,7 @@ import type { Leg as PairLeg, RideGroup } from "@/lib/rides/types";
 import type { EditableRoute } from "@/lib/driver/types";
 import { legLabel, reverseGroupOf, reversedStops } from "@/lib/driver/pairs";
 import { formatRideDate } from "@/lib/utils/dates";
-import { formatPrice, groupLabel, RIDE_WEEKDAYS, seatsText, WEEKDAY_LETTERS } from "@/lib/utils/format";
+import { groupLabel, RIDE_WEEKDAYS, WEEKDAY_LETTERS } from "@/lib/utils/format";
 import { groupArea } from "@/lib/utils/places";
 import {
   NOTES_MAX,
@@ -120,8 +120,6 @@ export function RouteEditor({ groups, route, copyFrom, copyReturn, opposite, tod
   // The return's stops as last filled from the outbound, to ask before replacing her own.
   const lastFill = useRef<EditorStop[]>(opposite ? reversedStops(opposite.stops) : []);
   const [confirmRefill, setConfirmRefill] = useState(false);
-  // The return's seats, price and note, folded under a summary of them.
-  const [moreOpen, setMoreOpen] = useState(false);
 
   const initialGroup = locked || opposite ? source!.group_id : visible(source?.group_id) ?? groups[0]?.id ?? "";
   const {
@@ -181,8 +179,6 @@ export function RouteEditor({ groups, route, copyFrom, copyReturn, opposite, tod
   const retGroupId = useWatch({ control, name: "ret.groupId" });
   const retStopValues = useWatch({ control, name: "ret.stops" });
   const retNotes = useWatch({ control, name: "ret.notes" });
-  const retSeats = useWatch({ control, name: "ret.seats" });
-  const retPrice = useWatch({ control, name: "ret.price" });
   const areaOf = (id: string) => {
     const group = groups.find((g) => g.id === id);
     return group ? groupArea(group.origin, group.destination) : null;
@@ -255,9 +251,9 @@ export function RouteEditor({ groups, route, copyFrom, copyReturn, opposite, tod
       <div className="input-shell textarea-shell">
         <textarea
           {...register(leg === "out" ? "notes" : "ret.notes")}
-          rows={leg === "out" ? 3 : 2}
+          rows={3}
           maxLength={NOTES_MAX}
-          placeholder={leg === "out" ? "לדוגמה: אפשר לעלות עם עגלה, אני מחכה עד 5 דקות" : undefined}
+          placeholder="לדוגמה: אפשר לעלות עם עגלה, אני מחכה עד 5 דקות"
           aria-label={leg === "ret" ? `הערות לנוסעות — ${returnTitle}` : undefined}
           aria-invalid={Boolean(leg === "out" ? errors.notes : errors.ret?.notes)}
         />
@@ -372,16 +368,6 @@ export function RouteEditor({ groups, route, copyFrom, copyReturn, opposite, tod
   // No group to fill the return with: none goes back the other way, or none can be told apart.
   const outbound = opposite ?? groupId;
   const noReverseGroup = hasReturn && !!outbound && !reverseOf(outbound);
-  // What the folded return fields hold, e.g. "4 מקומות פנויים · ₪15".
-  const retSummary = [
-    /^\d+$/.test(retSeats) ? seatsText(Number(retSeats)) : "",
-    retPrice !== "" && !Number.isNaN(Number(retPrice)) ? formatPrice(Number(retPrice)) : "",
-    retNotes.trim() ? "עם הערה" : "",
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  const retMoreError = Boolean(errors.ret?.seats || errors.ret?.price || errors.ret?.notes);
-
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate>
       <div className="welcome">
@@ -509,39 +495,47 @@ export function RouteEditor({ groups, route, copyFrom, copyReturn, opposite, tod
             {renderStopList("out", "dropoff")}
           </div>
 
+          {/* The return in the outbound's look: its route (5), when (6), seats
+              and price (7) and stops (8), each a section like 1–4. */}
           {withReturn && (
-            <div className="editor-section return-section">
-              <SectionHeading
-                n={5}
-                title={returnTitle}
-                hint={
-                  opposite
-                    ? "נסיעה נפרדת, מוקדמת או מאוחרת מהנסיעה הקיימת — נוסעות יוכלו להירשם לשתיהן יחד"
-                    : "נסיעה נפרדת בכיוון ההפוך — נוסעות יוכלו להירשם להלוך וחזור יחד"
-                }
-              />
-              {!opposite && (
-                <label className="return-switch">
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    checked={hasReturn}
-                    onChange={(event) => {
-                      setValue("hasReturn", event.target.checked);
-                      if (event.target.checked && !returnFilled) fillReturn();
-                      if (!event.target.checked) {
-                        setMapLeg("out");
-                        if (placing?.leg === "ret") setPlacing(null);
-                      }
-                    }}
-                  />
-                  <span>יש גם נסיעת חזור</span>
-                </label>
-              )}
-              {hasReturn && (
-                <div className="return-fields">
-                  <div className="field">
-                    <span>קבוצת נסיעה</span>
+            <div className="return-section">
+              <div className="editor-section">
+                <SectionHeading
+                  n={5}
+                  title={returnTitle}
+                  hint={
+                    opposite
+                      ? "נסיעה נפרדת, מוקדמת או מאוחרת מהנסיעה הקיימת — נוסעות יוכלו להירשם לשתיהן יחד"
+                      : "נסיעה נפרדת בכיוון ההפוך — נוסעות יוכלו להירשם להלוך וחזור יחד"
+                  }
+                />
+                {!opposite && (
+                  <label className="return-switch">
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={hasReturn}
+                      onChange={(event) => {
+                        setValue("hasReturn", event.target.checked);
+                        if (event.target.checked && !returnFilled) fillReturn();
+                        if (!event.target.checked) {
+                          setMapLeg("out");
+                          if (placing?.leg === "ret") setPlacing(null);
+                        }
+                      }}
+                    />
+                    <span>יש גם נסיעת חזור</span>
+                  </label>
+                )}
+                {hasReturn && (
+                  <div className="field return-route">
+                    <span className="field-label-hint">
+                      מסלול נסיעה
+                      <span className="hint" tabIndex={0} aria-label={ROUTE_HINT}>
+                        <Info {...iconProps} size={16} />
+                        <span className="hint-bubble" role="tooltip">{ROUTE_HINT}</span>
+                      </span>
+                    </span>
                     <Controller
                       control={control}
                       name="ret.groupId"
@@ -563,34 +557,41 @@ export function RouteEditor({ groups, route, copyFrom, copyReturn, opposite, tod
                       )}
                     />
                     {/* No group goes back the other way: say so. She can still pick another above. */}
-                    {!retGroupId && (
-                      noReverseGroup
-                        ? <p className="form-alert no-reverse-group" role="status">{NO_REVERSE_GROUP}</p>
-                        : <small className="field-note">{ROUTE_HINT}</small>
+                    {!retGroupId && noReverseGroup && (
+                      <p className="form-alert no-reverse-group" role="status">{NO_REVERSE_GROUP}</p>
                     )}
                   </div>
-                  <p className="return-days"><CalendarDays {...iconProps} size={18} /> {daysLine}</p>
-                  <div className="field">
-                    <span>{opposite ? "שעת יציאה" : "שעת חזור"}</span>
-                    <Controller
-                      control={control}
-                      name="ret.outTime"
-                      render={({ field }) => (
-                        <TimePicker label={opposite ? `שעת יציאה — ${returnTitle}` : "שעת חזור"} value={field.value} onChange={field.onChange} placeholder="בחרי שעה" />
-                      )}
-                    />
+                )}
+              </div>
+
+              {hasReturn && (
+                <>
+                  <div className="editor-section">
+                    <SectionHeading n={6} title={`מתי — ${returnTitle}`} />
+                    {/* In the day picker's place: the return runs when the outbound does [Q1]. */}
+                    <p className="return-days"><CalendarDays {...iconProps} size={18} /> {daysLine}</p>
+                    <div className="form-grid compact">
+                      <div className="field">
+                        <span>{opposite ? "שעת יציאה" : "שעת חזור"}</span>
+                        <Controller
+                          control={control}
+                          name="ret.outTime"
+                          render={({ field }) => (
+                            <TimePicker label={opposite ? `שעת יציאה — ${returnTitle}` : "שעת חזור"} value={field.value} onChange={field.onChange} placeholder="בחרי שעה" />
+                          )}
+                        />
+                      </div>
+                    </div>
                   </div>
-                  {/* Filled from the other leg, so folded away; open when one of them is wrong. */}
-                  <details className="return-more" open={moreOpen || retMoreError} onToggle={(event) => setMoreOpen(event.currentTarget.open)}>
-                    <summary>
-                      <span>מקומות, מחיר והערה</span>
-                      {retSummary && <small>{retSummary}</small>}
-                      <ChevronDown {...iconProps} size={18} className="icon return-more-chevron" />
-                    </summary>
+
+                  <div className="editor-section">
+                    <SectionHeading n={7} title={`מקומות ומחיר — ${returnTitle}`} />
                     {renderSeatsAndPrice("ret")}
                     {renderNotes("ret")}
-                  </details>
-                  <div className="return-stops">
+                  </div>
+
+                  <div className="editor-section">
+                    <SectionHeading n={8} title={`תחנות איסוף והורדה — ${returnTitle}`} hint="הגדירי בנפרד תחנות איסוף ותחנות הורדה" />
                     {/* Above the stops it fills. */}
                     <div className="return-refill">
                       {confirmRefill ? (
@@ -615,7 +616,7 @@ export function RouteEditor({ groups, route, copyFrom, copyReturn, opposite, tod
                     {renderStopList("ret", "pickup")}
                     {renderStopList("ret", "dropoff")}
                   </div>
-                </div>
+                </>
               )}
             </div>
           )}
