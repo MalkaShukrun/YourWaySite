@@ -82,8 +82,11 @@ export async function getRecentSearches(today: string): Promise<RecentSearch[]> 
 
 // The dates a route runs in the coming week, as search lists them (departed
 // and cancelled dates left out) — for switching days on the ride page.
-export async function getRouteDates(routeId: string): Promise<RideSummary[]> {
-  return (await searchRides({})).filter((ride) => ride.route_id === routeId);
+// The dates some routes run in the coming week, as search lists them (departed
+// and cancelled dates left out) — for switching days on the ride page. A route
+// and the other leg of its return trip share one search.
+export async function getRouteDates(...routeIds: string[]): Promise<RideSummary[]> {
+  return (await searchRides({})).filter((ride) => routeIds.includes(ride.route_id));
 }
 
 // A route's current stops, in the order the driver set.

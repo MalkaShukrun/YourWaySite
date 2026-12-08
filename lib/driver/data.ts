@@ -61,7 +61,7 @@ function flatten(row: RouteRow): DriverRoute {
 }
 
 const ROUTE_COLUMNS =
-  "id, kind, group_id, weekdays, ride_date, out_time, return_time, seats, price, notes, ride_groups(origin, destination), ride_exceptions(ride_date, cancelled)";
+  "id, kind, group_id, weekdays, ride_date, out_time, seats, price, notes, pair_id, leg, ride_groups(origin, destination), ride_exceptions(ride_date, cancelled)";
 
 // A one-time ride whose date and departure time have gone by. It stays in the
 // history: it can't be removed or given more stops. `now` is "YYYY-MM-DD HH:mm" in Israel.
@@ -107,10 +107,22 @@ export async function getRouteForEdit(driverId: string, routeId: string): Promis
   if (bookings.error) throw new Error(bookings.error.message);
   if (inUse.error) throw new Error(inUse.error.message);
   if (!route) return null;
+  const flat = flatten(route as unknown as RouteRow);
+  // The other leg of its pair (0055): active, since removing a leg unlinks both.
+  const { data: partner } = flat.pair_id
+    ? await supabase
+        .from("routes")
+        .select("id")
+        .eq("pair_id", flat.pair_id)
+        .eq("driver_id", driverId)
+        .neq("id", routeId)
+        .maybeSingle()
+    : { data: null };
   return {
-    ...flatten(route as unknown as RouteRow),
+    ...flat,
     stops,
     has_bookings: (bookings.count ?? 0) > 0,
     stops_in_use: (inUse.data as string[] | null) ?? [],
+    partner_id: (partner as { id: string } | null)?.id ?? null,
   };
 }

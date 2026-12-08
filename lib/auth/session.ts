@@ -21,11 +21,16 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const userId = claimsData?.claims?.sub;
   if (!userId) return null;
 
-  const { data: profile } = await supabase
+  // No row yet (a brand-new sign-in) is fine: she's sent to onboarding. A failed
+  // read is not — treating it as "no profile" sent a signed-in user to /login as
+  // if she had never finished signing up. It's thrown instead, so the page shows
+  // its error with "ניסיון חוזר".
+  const { data: profile, error } = await supabase
     .from("profiles")
     .select("full_name, email, phone, is_admin")
     .eq("id", userId)
-    .single();
+    .maybeSingle();
+  if (error) throw new Error(`PROFILE_UNAVAILABLE: ${error.message}`);
 
   return {
     id: userId,

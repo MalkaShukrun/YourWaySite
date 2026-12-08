@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cityPick, groupByRoute, groupIdsFrom, placeOptions, placePicksFrom, searchedGroups } from "@/lib/rides/search";
+import { cityPick, DRIVER_QUERY_MAX, driverQueryFrom, filterByDriver, groupByRoute, groupIdsFrom, placeOptions, placePicksFrom, searchedGroups } from "@/lib/rides/search";
 import type { RideGroup } from "@/lib/rides/types";
 import { isPlaced } from "@/lib/rides/types";
 import { ID, ride } from "../../helpers/fixtures";
@@ -110,6 +110,34 @@ describe("placeOptions", () => {
   });
 });
 
+// Part of a driver's name narrows the results (spec C1).
+describe("driverQueryFrom", () => {
+  it("tidies the spaces in ?driver=, and caps its length", () => {
+    expect(driverQueryFrom("  רחל   לוי ")).toBe("רחל לוי");
+    expect(driverQueryFrom("א".repeat(DRIVER_QUERY_MAX + 10))).toHaveLength(DRIVER_QUERY_MAX);
+  });
+
+  it("is undefined with no name", () => {
+    expect(driverQueryFrom(undefined)).toBeUndefined();
+    expect(driverQueryFrom("   ")).toBeUndefined();
+    expect(driverQueryFrom(["רחל"])).toBeUndefined();
+  });
+});
+
+describe("filterByDriver", () => {
+  const rides = [ride({ driver_name: "רחל לוי" }), ride({ route_id: ID.route2, driver_name: "Sarah  Cohen" })];
+
+  it("keeps the rides whose driver's name holds the query", () => {
+    expect(filterByDriver(rides, "לוי").map((r) => r.driver_name)).toEqual(["רחל לוי"]);
+    expect(filterByDriver(rides, "sarah cohen").map((r) => r.route_id)).toEqual([ID.route2]);
+  });
+
+  it("keeps them all with no query, and none when no name matches", () => {
+    expect(filterByDriver(rides, undefined)).toHaveLength(2);
+    expect(filterByDriver(rides, "מרים")).toEqual([]);
+  });
+});
+
 // Each recurring route appears as one card with a chip per date (spec C1, B1).
 describe("groupByRoute", () => {
   it("puts a route's dates on one card, in order", () => {
@@ -123,7 +151,35 @@ describe("groupByRoute", () => {
     expect(cards[1].map((r) => r.route_id)).toEqual([ID.route2]);
   });
 
-  it("orders the cards by each route's first date in the results", () => {
+  it("puts full cards first, partly booked next, and empty ones last", () => {
+    const cards = groupByRoute([
+      ride({ route_id: ID.route, driver_name: "אסתר לוי", seats: 3, seats_left: 3 }),
+      ride({ route_id: ID.route2, driver_name: "בתיה כץ", seats: 3, seats_left: 1 }),
+      ride({ route_id: ID.route3, driver_name: "שרה כהן", seats: 3, seats_left: 0 }),
+    ]);
+    expect(cards.map((c) => c[0].driver_name)).toEqual(["שרה כהן", "בתיה כץ", "אסתר לוי"]);
+  });
+
+  it("counts a card as full only when every date is, and as empty only when no date has a passenger", () => {
+    const cards = groupByRoute([
+      // One date full, one open: partly booked.
+      ride({ route_id: ID.route, ride_date: "2026-11-01", seats: 3, seats_left: 0 }),
+      ride({ route_id: ID.route, ride_date: "2026-11-02", seats: 3, seats_left: 3 }),
+      ride({ route_id: ID.route2, seats: 3, seats_left: 3 }),
+      ride({ route_id: ID.route3, seats: 3, seats_left: 0 }),
+    ]);
+    expect(cards.map((c) => c[0].route_id)).toEqual([ID.route3, ID.route, ID.route2]);
+  });
+
+  it("orders the cards by driver name", () => {
+    const cards = groupByRoute([
+      ride({ route_id: ID.route, driver_name: "שרה כהן", ride_date: "2026-11-01" }),
+      ride({ route_id: ID.route2, driver_name: "אסתר לוי", ride_date: "2026-11-02" }),
+    ]);
+    expect(cards.map((c) => c[0].driver_name)).toEqual(["אסתר לוי", "שרה כהן"]);
+  });
+
+  it("orders one driver's cards by each route's first date in the results", () => {
     const cards = groupByRoute([
       ride({ route_id: ID.route2, ride_date: "2026-11-01" }),
       ride({ route_id: ID.route, ride_date: "2026-11-02" }),

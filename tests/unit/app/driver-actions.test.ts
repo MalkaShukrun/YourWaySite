@@ -178,23 +178,24 @@ describe("updateRoute (edit a booked route)", () => {
 describe("archiveRoute (remove a route, spec F1)", () => {
   it("takes the driver's own route off the schedule and refreshes", async () => {
     expect(await archiveRoute(ID.route)).toEqual({});
-    expect(sb.mock.callsOn("routes")).toEqual([
-      ["update", [{ is_active: false }]],
-      ["eq", ["id", ID.route]],
-      ["eq", ["driver_id", ID.driver]],
-    ]);
+    expect(sb.mock.client.rpc).toHaveBeenCalledWith("remove_route", { p_route_id: ID.route, p_with_partner: false });
     expect(refresh).toHaveBeenCalledOnce();
   });
 
+  it("removes the other leg of a return trip too when asked (return trips §5.7)", async () => {
+    expect(await archiveRoute(ID.route, true)).toEqual({});
+    expect(sb.mock.client.rpc).toHaveBeenCalledWith("remove_route", { p_route_id: ID.route, p_with_partner: true });
+  });
+
   it("refuses a one-time ride that already took place (spec F2)", async () => {
-    sb.mock.onTable("routes", { error: { message: "P0001: RIDE_PAST" } });
+    sb.mock.onRpc("remove_route", { error: { message: "P0001: RIDE_PAST" } });
     expect(await archiveRoute(ID.route)).toEqual({ error: "הנסיעה כבר התקיימה ונשמרת בהיסטוריה — אי אפשר להסיר אותה." });
     expect(refresh).not.toHaveBeenCalled();
   });
 
   it("refuses a malformed id", async () => {
     expect(await archiveRoute("x")).toEqual({ error: "המסלול לא נמצא." });
-    expect(sb.mock.client.from).not.toHaveBeenCalled();
+    expect(sb.mock.client.rpc).not.toHaveBeenCalled();
   });
 });
 
@@ -202,10 +203,21 @@ describe("cancelRideForDate (spec D2)", () => {
   it("marks that date cancelled and refreshes", async () => {
     expect(await cancelRideForDate(ID.route, DATE)).toEqual({});
     expect(sb.mock.argsOf("ride_exceptions", "upsert")).toEqual([
-      { route_id: ID.route, ride_date: DATE, cancelled: true },
+      [{ route_id: ID.route, ride_date: DATE, cancelled: true }],
       { onConflict: "route_id,ride_date" },
     ]);
     expect(refresh).toHaveBeenCalledOnce();
+  });
+
+  it("cancels the other leg of a return trip that day too, in the same statement (return trips §5.8)", async () => {
+    expect(await cancelRideForDate(ID.route, DATE, ID.route2)).toEqual({});
+    expect(sb.mock.argsOf("ride_exceptions", "upsert")).toEqual([
+      [
+        { route_id: ID.route, ride_date: DATE, cancelled: true },
+        { route_id: ID.route2, ride_date: DATE, cancelled: true },
+      ],
+      { onConflict: "route_id,ride_date" },
+    ]);
   });
 
   it("refuses after departure (spec D3)", async () => {

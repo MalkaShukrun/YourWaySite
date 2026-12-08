@@ -59,6 +59,12 @@ describe("auth callback", () => {
     expect(locationOf(await callback("?code=bad"))).toBe("/login?error=invalid%20grant");
   });
 
+  it("sends her back to sign-in, not a server error, when her profile can't be read", async () => {
+    signInAs(sb.mock, ID.user);
+    sb.mock.onTable("profiles", { error: { message: "connection reset" } });
+    expect(locationOf(await callback("?code=abc"))).toBe("/login?error=no%20user%20after%20sign-in");
+  });
+
   it("reports a session without a user", async () => {
     expect(locationOf(await callback("?code=abc"))).toBe("/login?error=no%20user%20after%20sign-in");
   });

@@ -64,8 +64,34 @@ export function placeOptions(groups: RideGroup[]): PlaceOption[] {
   return options;
 }
 
-// One entry per route, so a recurring route's dates share a card. Keeps the
-// search order: routes by their first date, each route's dates in order.
+// Runs of spaces made one, and none at the ends.
+const tidySpaces = (s: string) => s.replace(/\s+/g, " ").trim();
+
+// ?driver=: part of a driver's name, as she typed it — spaces tidied, at most
+// DRIVER_QUERY_MAX letters; undefined when there's none.
+export const DRIVER_QUERY_MAX = 50;
+export function driverQueryFrom(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  return tidySpaces(value).slice(0, DRIVER_QUERY_MAX) || undefined;
+}
+
+// The rides whose driver's name holds the query (any case, any spacing); all of them with none.
+export function filterByDriver(rides: RideSummary[], query: string | undefined): RideSummary[] {
+  if (!query) return rides;
+  const wanted = tidySpaces(query).toLocaleLowerCase();
+  return rides.filter((ride) => tidySpaces(ride.driver_name).toLocaleLowerCase().includes(wanted));
+}
+
+// How booked a card is: 0 full (no date has a seat left), 2 empty (no date
+// has a passenger yet), 1 in between.
+const fillRank = (dates: RideSummary[]) =>
+  dates.every((ride) => ride.seats_left <= 0) ? 0 : dates.every((ride) => ride.seats_left >= ride.seats) ? 2 : 1;
+
+// One entry per route, so a recurring route's dates share a card (spec C1).
+// Full cards first, then partly booked ones, empty ones (no passenger yet)
+// last; within each, by driver name (Hebrew order); one driver's
+// routes keep the search order, by their first date. Each route's dates stay
+// in order.
 export function groupByRoute(rides: RideSummary[]): RideSummary[][] {
   const byRoute = new Map<string, RideSummary[]>();
   for (const ride of rides) {
@@ -73,5 +99,7 @@ export function groupByRoute(rides: RideSummary[]): RideSummary[][] {
     if (dates) dates.push(ride);
     else byRoute.set(ride.route_id, [ride]);
   }
-  return [...byRoute.values()];
+  return [...byRoute.values()].sort(
+    (a, b) => fillRank(a) - fillRank(b) || a[0].driver_name.localeCompare(b[0].driver_name, "he"),
+  );
 }

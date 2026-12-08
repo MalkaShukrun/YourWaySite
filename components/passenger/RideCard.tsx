@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, CalendarDays, Clock, MapPin, MessageSquareText, Users } from "lucide-react";
+import { ArrowLeft, CalendarDays, Clock, MapPin, MessageSquareText, Repeat, Users } from "lucide-react";
 import { formatTime, weekdaysOf } from "@/lib/utils/dates";
 import type { RideGroup, RideSummary } from "@/lib/rides/types";
 import { avatarColorFor, formatPrice, initialsOf, kindLabel } from "@/lib/utils/format";
@@ -21,6 +21,7 @@ export function RideCard({ rides, own = false, groups, today }: { rides: RideSum
   const severalDates = rides.length > 1;
   // A group's two places name it (ride_groups_place_pair, 0040).
   const group = groups.find((g) => g.origin === first.origin && g.destination === first.destination);
+  const partnerTime = rides.find((r) => r.partner_time)?.partner_time;
 
   return (
     <article className="trip-card">
@@ -48,6 +49,13 @@ export function RideCard({ rides, own = false, groups, today }: { rides: RideSum
         {/* Every card shows its dates as chips — one for a single date — so all cards share one layout. */}
         <RideDateChips rides={rides} />
         <div><Clock {...iconProps} size={20} /><span>יציאה ב־<b>{formatTime(first.out_time)}</b></span></div>
+        {/* A leg of a return trip whose other leg can be booked on one of these dates (spec §6.1). */}
+        {partnerTime && first.leg && (
+          <div className="trip-partner">
+            <Repeat {...iconProps} size={20} />
+            <span>יש גם נסיעת {first.leg === "out" ? "חזור" : "הלוך"} ב־<b>{formatTime(partnerTime)}</b></span>
+          </div>
+        )}
         {/* One line here; the full note, with its line breaks, in the bubble. */}
         {first.notes && (
           <p className="trip-notes is-clamped">

@@ -5,7 +5,7 @@ import { greetingFor, isIsoDate, israelHour, israelToday } from "@/lib/utils/dat
 import { getRecentSearches, getRideGroups, searchRides } from "@/lib/rides/data";
 import type { RideKind } from "@/lib/rides/types";
 import { firstNameOf } from "@/lib/utils/format";
-import { groupByRoute, groupIdsFrom, placePicksFrom, searchedGroups } from "@/lib/rides/search";
+import { driverQueryFrom, filterByDriver, groupByRoute, groupIdsFrom, placePicksFrom, searchedGroups } from "@/lib/rides/search";
 import { TIME_PATTERN } from "@/lib/validation/patterns";
 import { SearchPanel } from "@/components/passenger/SearchPanel";
 import { RideCard } from "@/components/passenger/RideCard";
@@ -57,6 +57,7 @@ async function readFilters(searchParams: SearchParams) {
     kind: kind === "recurring" || kind === "one_time" ? (kind as RideKind) : undefined,
     from,
     to,
+    driver: driverQueryFrom(params.driver),
   };
 }
 
@@ -81,10 +82,12 @@ async function Search({ searchParams }: { searchParams: SearchParams }) {
 }
 
 async function Results({ searchParams }: { searchParams: SearchParams }) {
-  const [user, filters, groups, today] = await Promise.all([requireUser(), readFilters(searchParams), getRideGroups(), israelToday()]);
+  const [user, { driver, ...filters }, groups, today] = await Promise.all([requireUser(), readFilters(searchParams), getRideGroups(), israelToday()]);
   // The groups between the picked places; when none is, there's nothing to search.
   const groupIds = searchedGroups(groups, filters);
-  const rides = groupIds?.length === 0 ? [] : await searchRides({ ...filters, groupIds });
+  const found = groupIds?.length === 0 ? [] : await searchRides({ ...filters, groupIds });
+  // The driver's name filters what search found (a part of it is enough).
+  const rides = filterByDriver(found, driver);
   const routes = groupByRoute(rides);
 
   // She can ask to hear about a ride (spec C10): with no results, from the

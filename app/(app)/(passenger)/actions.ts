@@ -10,67 +10,98 @@ import { formatShortRideDate } from "@/lib/utils/dates";
 import { TIME_PATTERN } from "@/lib/validation/patterns";
 import { placePicksFrom } from "@/lib/rides/search";
 import { asRecentSearch } from "@/lib/rides/recentSearches";
+import { BOOKING_ERRORS, bookingErrorCode } from "@/lib/rides/booking-messages";
+import { legLabel } from "@/lib/driver/pairs";
 
-const ERRORS: Record<string, string> = {
-  RIDE_FULL: "הנסיעה התמלאה — אין יותר מקומות פנויים.",
-  ALREADY_BOOKED: "את כבר רשומה לנסיעה הזו.",
-  RIDE_UNAVAILABLE: "הנסיעה אינה זמינה יותר (בוטלה או שכבר יצאה).",
-  INVALID_STOP: "יש לבחור תחנת איסוף ותחנת הורדה מהרשימה.",
-  OWN_RIDE: "אי אפשר להירשם לנסיעה שאת נוהגת בה.",
-  BOOKING_NOT_FOUND: "ההרשמה לא נמצאה או שכבר בוטלה.",
-  RIDE_DEPARTED: "הנסיעה כבר יצאה — אי אפשר לבטל.",
-};
+const ERRORS = BOOKING_ERRORS;
 
 const messageFor = (error: { message: string }) => messageForCode(error, ERRORS);
 
+// The 7-day search window holds at most 6 ride days (no rides on Saturday).
+const datesSchema = z.array(z.iso.date()).min(1).max(6);
+
 const bookingSchema = z.object({
   routeId: z.uuid(),
-  // The 7-day search window holds at most 6 ride days (no rides on Saturday).
-  dates: z.array(z.iso.date()).min(1).max(6),
+  dates: datesSchema,
   pickupStopId: z.uuid(),
   dropoffStopId: z.uuid(),
+  // The other leg of a return trip, on the dates it can be booked too
+  // (docs/RETURN-TRIP-SPEC.md §6.2); its leg names it in the results.
+  partner: z
+    .object({
+      routeId: z.uuid(),
+      leg: z.enum(["out", "return"]),
+      dates: datesSchema,
+      pickupStopId: z.uuid(),
+      dropoffStopId: z.uuid(),
+    })
+    .optional(),
 });
 
-// Books the same stops on each chosen date of the route. When only some dates
-// go through, the others are listed with their reason.
+// Books the same stops on each chosen date of the route, and with `partner`
+// the other leg of a return trip on its dates too — each booking on its own,
+// so a full return never stops the outbound [Q5]. When only some go through,
+// the others are listed with their date, leg and reason; the rest stay booked.
 export async function bookRide(input: z.infer<typeof bookingSchema>) {
   await requireUser();
   const parsed = bookingSchema.safeParse(input);
   if (!parsed.success) return { error: ERRORS.INVALID_STOP };
 
-  const { routeId, pickupStopId, dropoffStopId } = parsed.data;
-  const dates = [...new Set(parsed.data.dates)];
+  const { routeId, pickupStopId, dropoffStopId, partner } = parsed.data;
+  const dates = [...new Set(parsed.data.dates)].sort();
+  const partnerDates = new Set(partner?.dates.filter((d) => dates.includes(d)));
+  type Booking = { date: string; routeId: string; pickup: string; dropoff: string; leg?: "out" | "return" };
+  const bookings: Booking[] = dates.flatMap((date) => [
+    { date, routeId, pickup: pickupStopId, dropoff: dropoffStopId, leg: partner && (partner.leg === "out" ? "return" : "out") },
+    ...(partner && partnerDates.has(date)
+      ? [{ date, routeId: partner.routeId, pickup: partner.pickupStopId, dropoff: partner.dropoffStopId, leg: partner.leg }]
+      : []),
+  ]);
+
   const supabase = await createClient();
-  const failures: { date: string; message: string }[] = [];
-  for (const date of dates) {
+  const failures: (Booking & { message: string })[] = [];
+  for (const booking of bookings) {
     const { error } = await supabase.rpc("book_ride", {
-      p_route_id: routeId,
-      p_date: date,
-      p_pickup_stop_id: pickupStopId,
-      p_dropoff_stop_id: dropoffStopId,
+      p_route_id: booking.routeId,
+      p_date: booking.date,
+      p_pickup_stop_id: booking.pickup,
+      p_dropoff_stop_id: booking.dropoff,
     });
-    if (error) failures.push({ date, message: messageFor(error) });
+    if (error) failures.push({ ...booking, message: messageFor(error) });
   }
 
-  if (failures.length === 0) redirect("/my-rides?booked=1");
-  if (dates.length === 1) return { error: failures[0].message };
+  // One booking keeps "הנסיעה נוספה"; more say "הנסיעות נוספו".
+  if (failures.length === 0) redirect(`/my-rides?booked=${bookings.length > 1 ? "many" : "1"}`);
+  if (bookings.length === 1) return { error: failures[0].message };
 
-  const booked = dates.length - failures.length;
+  const booked = bookings.length - failures.length;
   if (booked > 0) refresh();
-  const details = failures.map((f) => `${formatShortRideDate(f.date)} — ${f.message}`).join(" ");
-  return { error: booked > 0 ? `נרשמת ל־${booked} מתוך ${dates.length} הימים. לא נרשמת ל: ${details}` : details };
+  const name = (f: Booking) => `${formatShortRideDate(f.date)}${f.leg && partnerDates.size ? ` ${legLabel(f.leg)}` : ""}`;
+  const details = failures.map((f) => `${name(f)} — ${f.message}`).join(" ");
+  const of = partnerDates.size ? `${booked} מתוך ${bookings.length} נסיעות` : `${booked} מתוך ${bookings.length} הימים`;
+  return { error: booked > 0 ? `נרשמת ל־${of}. לא נרשמת ל: ${details}` : details };
 }
 
 // Cancels the passenger's own booking until the ride leaves (SRS §6.2). The
 // notice is shown by the page: the cancelled ride's row, and anything in it,
 // is gone once the list reloads.
-export async function cancelBooking(bookingId: string) {
+// With `partnerBookingId`, her booking on the other leg of the same return trip
+// that day goes too ("ביטול הלוך וחזור", docs/RETURN-TRIP-SPEC.md §6.3) — each
+// cancelled on its own, as two cancellations. When only the first goes, the page
+// says why the second didn't (`?cancelled=partial&reason=CODE`): the row she
+// clicked is gone by then, and a message shown inside it would go with it.
+export async function cancelBooking(bookingId: string, partnerBookingId: string | null = null) {
   await requireUser();
   if (!z.uuid().safeParse(bookingId).success) return { error: ERRORS.BOOKING_NOT_FOUND };
+  if (partnerBookingId !== null && !z.uuid().safeParse(partnerBookingId).success) return { error: ERRORS.BOOKING_NOT_FOUND };
 
   const supabase = await createClient();
   const { error } = await supabase.rpc("cancel_booking", { p_booking_id: bookingId });
   if (error) return { error: messageFor(error) };
+  if (partnerBookingId) {
+    const { error: partnerError } = await supabase.rpc("cancel_booking", { p_booking_id: partnerBookingId });
+    if (partnerError) redirect(`/my-rides?cancelled=partial&reason=${bookingErrorCode(partnerError)}`);
+  }
 
   redirect("/my-rides?cancelled=1");
 }

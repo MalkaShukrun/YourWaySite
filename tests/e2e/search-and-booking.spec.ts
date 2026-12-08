@@ -176,6 +176,36 @@ test.describe("search (spec C1)", () => {
     await expect(result.locator(".trip-dates .is-full")).toContainText("מלאה");
     await expect(result.getByRole("link", { name: /לפרטים והרשמה/ })).toHaveCount(0);
   });
+
+  test("lists full cards first and empty ones last, and narrows by the driver's name", async ({ page, seed, signIn }) => {
+    const group = await namedGroup(seed);
+    const date = israelDate(3);
+    const [empty, partly, full] = [
+      await seed.user("Driver", { fullName: "אביגיל ראשונה" }),
+      await seed.user("Driver", { fullName: "בתיה שנייה" }),
+      await seed.user("Driver", { fullName: "גילה שלישית" }),
+    ];
+    await seed.route(empty, { groupId: group.id, date, seats: 2 });
+    await seed.book(await seed.user("Other"), await seed.route(partly, { groupId: group.id, date, seats: 2 }), date);
+    await seed.book(await seed.user("Other"), await seed.route(full, { groupId: group.id, date, seats: 1 }), date);
+    await signIn(page, await seed.user("Passenger"));
+
+    await page.goto(`/?group=${group.id}`);
+    const cards = card(page, group.label);
+    await expect(cards).toHaveCount(3);
+    await expect(cards.locator(".driver strong")).toHaveText(["גילה שלישית", "בתיה שנייה", "אביגיל ראשונה"]);
+
+    await page.getByRole("button", { name: "עוד סינונים" }).click();
+    await page.getByLabel("שם הנהגת").fill("  בתיה  ");
+    await page.getByRole("button", { name: "חיפוש", exact: true }).click();
+    await expect(page).toHaveURL(/[?&]driver=%D7%91%D7%AA%D7%99%D7%94$/);
+    await expect(cards).toHaveCount(1);
+    await expect(cards).toContainText("בתיה שנייה");
+    // The filters button counts it, and "ניקוי" empties it.
+    await expect(page.getByRole("button", { name: "עוד סינונים" })).toContainText("1");
+    await page.getByRole("button", { name: "ניקוי", exact: true }).click();
+    await expect(page.getByLabel("שם הנהגת")).toHaveValue("");
+  });
 });
 
 // The results load only when she runs the search: changing a filter fills it, no more.
@@ -242,6 +272,8 @@ test("recent searches: the three latest are offered, none whose date has passed"
 });
 
 test("recent searches: kept when she presses search or smart search's arrow, offered when she focuses the box", async ({ page, seed, signIn }) => {
+  // About ten page loads and searches: ~45 seconds even on its own, too close to the 60-second limit.
+  test.slow();
   const city = hebrewName();
   const group = await namedGroup(seed);
   await seed.group({ origin: `${city}, מרכז`, destination: "יעד, מרכז" });
@@ -411,7 +443,7 @@ test.describe("booking (spec C3, C4)", () => {
     await expect(page.locator(".booking-summary strong")).toHaveText("₪20");
     await page.getByRole("button", { name: "הרשמה ל־2 ימים" }).click();
 
-    await expect(page).toHaveURL(/\/my-rides\?booked=1$/);
+    await expect(page).toHaveURL(/\/my-rides\?booked=many$/);
     await expect(page.locator(".activity-row")).toHaveCount(2);
 
     // Booked dates show "רשומה" and can't be picked again.

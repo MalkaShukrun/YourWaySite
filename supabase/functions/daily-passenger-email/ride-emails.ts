@@ -18,6 +18,9 @@ type EmailRide = {
   driver_name?: string;
   driver_phone?: string;
   passenger_name?: string; // Only to the driver, when a passenger cancels.
+  // A leg of a return trip (0055): its pair and which leg it is.
+  pair_id?: string;
+  leg?: "out" | "return";
 };
 
 export type RideEmail = {
@@ -67,6 +70,59 @@ const COPY: Record<RideEmailKind, Copy> = {
   },
 };
 
+// The outbounds of an email whose rides all come in outbound-and-return pairs
+// of the same date — both legs of one pair, on one date — one per date, in
+// date order; null otherwise (docs/RETURN-TRIP-SPEC.md §6.4). Two pairs on the
+// same date don't count: "ל־N ימים" would then miscount.
+export function roundTrips(rides: EmailRide[]) {
+  const legs = new Map<string, EmailRide[]>();
+  for (const ride of rides) {
+    if (!ride.pair_id || !ride.leg) return null;
+    const key = `${ride.pair_id} ${ride.ride_date}`;
+    legs.set(key, [...(legs.get(key) ?? []), ride]);
+  }
+  const outbounds: EmailRide[] = [];
+  for (const pair of legs.values()) {
+    const out = pair.find((r) => r.leg === "out");
+    if (pair.length !== 2 || !out || !pair.some((r) => r.leg === "return")) return null;
+    outbounds.push(out);
+  }
+  if (new Set(outbounds.map((r) => r.ride_date)).size !== outbounds.length) return null;
+  return outbounds.sort((a, b) => a.ride_date.localeCompare(b.ride_date));
+}
+
+// Subjects and intros for an email of round trips; the passenger_cancelled
+// email keeps its own, since it can mix several passengers.
+const ROUND_TRIP: Partial<Record<RideEmailKind, { one: (when: string) => string; many: (days: number) => string; intro: string }>> = {
+  booked: {
+    one: (when) => `נרשמת להלוך וחזור: ${when}`,
+    many: (days) => `נרשמת להלוך וחזור ל־${days} ימים`,
+    intro: "ההרשמה שלך להלוך וחזור נקלטה:",
+  },
+  cancelled: {
+    one: (when) => `ההרשמה להלוך וחזור בוטלה: ${when}`,
+    many: (days) => `ההרשמה להלוך וחזור ל־${days} ימים בוטלה`,
+    intro: "ביטלת את ההרשמה להלוך וחזור, והמקומות התפנו:",
+  },
+  ride_cancelled: {
+    one: (when) => `הנהגת ביטלה את ההלוך והחזור: ${when}`,
+    many: (days) => `הנהגת ביטלה את ההלוך והחזור ל־${days} ימים`,
+    intro: "הנהגת ביטלה את ההלוך והחזור שנרשמת אליהם, ולא תחויבי עליהם:",
+  },
+};
+
+// The email's subject and intro: today's, or the round trip's when every ride is one.
+function headline(email: RideEmail) {
+  const copy = COPY[email.kind];
+  const roundTrip = ROUND_TRIP[email.kind];
+  const outbounds = roundTrip && roundTrips(email.rides);
+  if (!roundTrip || !outbounds) return { subject: copy.subject(email.rides), intro: copy.intro(email.rides) };
+  return {
+    subject: outbounds.length === 1 ? roundTrip.one(firstRide(outbounds)) : roundTrip.many(outbounds.length),
+    intro: roundTrip.intro,
+  };
+}
+
 const PAGE_LABEL = { "my-rides": "הנסיעות שלי", dashboard: "לוח נהגת שבועי" };
 
 const rideTitle = (ride: EmailRide) =>
@@ -90,7 +146,7 @@ function rideLines(ride: EmailRide) {
 export function buildRideEmail(email: RideEmail, siteUrl = "") {
   const copy = COPY[email.kind];
   const hello = `שלום${email.to_name ? ` ${email.to_name}` : ""},`;
-  const intro = copy.intro(email.rides);
+  const { subject, intro } = headline(email);
   const base = siteUrl.replace(/\/$/, "");
   const pagePath = copy.page === "dashboard" ? `/dashboard?date=${email.rides[0].ride_date}` : "/my-rides";
   const pageUrl = base ? `${base}${pagePath}` : "";
@@ -99,7 +155,7 @@ export function buildRideEmail(email: RideEmail, siteUrl = "") {
   const link = (url: string, label: string) => (url ? `<a href="${escapeHtml(url)}">${label}</a>` : label);
 
   return {
-    subject: copy.subject(email.rides),
+    subject,
     text: [
       hello,
       intro,

@@ -192,7 +192,10 @@ export function createWorld({ url, anonKey, serviceKey }: LocalSupabase) {
 
     async cleanup() {
       // Deleting the users removes their profiles, routes, stops and bookings with them.
-      await Promise.all(userIds.map((id) => service.auth.admin.deleteUser(id)));
+      // One at a time: deleted together, the auth server's deletes deadlocked on
+      // the rows they share (bookings between two test users), and a user left
+      // behind made other tests fail.
+      for (const id of userIds) await service.auth.admin.deleteUser(id);
       if (groupIds.length) await service.from("ride_groups").delete().in("id", groupIds);
       // One at a time: a place another test still uses stays.
       await Promise.all(placeIds.map((id) => service.from("places").delete().eq("id", id)));

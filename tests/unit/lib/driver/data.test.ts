@@ -40,7 +40,6 @@ const routeRow = (overrides: Record<string, unknown> = {}) => ({
   weekdays: [],
   ride_date: "2026-11-01",
   out_time: "07:30:00",
-  return_time: null,
   seats: 3,
   price: 20,
   notes: null,

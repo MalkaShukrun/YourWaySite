@@ -7,6 +7,9 @@ import { formatRideDate, formatTime, israelNow } from "@/lib/utils/dates";
 import { getMyBookings } from "@/lib/rides/data";
 import type { MyBooking } from "@/lib/rides/types";
 import { splitByDeparture } from "@/lib/rides/bookings";
+import { partnerBooking } from "@/lib/rides/pairs";
+import { cancelNotice } from "@/lib/rides/booking-messages";
+import { legLabel } from "@/lib/driver/pairs";
 import { formatPrice } from "@/lib/utils/format";
 import { CancelBookingButton } from "@/components/passenger/CancelBookingButton";
 import { DriverContact } from "@/components/passenger/DriverContact";
@@ -56,17 +59,32 @@ async function MyRides({ searchParams }: Pick<PageProps<"/my-rides">, "searchPar
             {tab === "upcoming" && <Link className="btn btn-primary" href="/">מציאת נסיעה</Link>}
           </div>
         ) : (
-          rows.map((booking) => <BookingRow key={booking.booking_id} booking={booking} upcoming={tab === "upcoming"} />)
+          rows.map((booking) => (
+            <BookingRow
+              key={booking.booking_id}
+              booking={booking}
+              upcoming={tab === "upcoming"}
+              partner={tab === "upcoming" ? partnerBooking(booking, upcoming) : undefined}
+            />
+          ))
         )}
       </section>
       <Toast
-        message={query.booked === "1" ? "הנסיעה נוספה לנסיעות שלי" : query.cancelled === "1" ? "ההרשמה בוטלה" : ""}
+        message={
+          query.booked === "1"
+            ? "הנסיעה נוספה לנסיעות שלי"
+            : query.booked === "many"
+              ? "הנסיעות נוספו לנסיעות שלי"
+              : cancelNotice(query.cancelled, query.reason)
+        }
       />
     </>
   );
 }
 
-function BookingRow({ booking, upcoming }: { booking: MyBooking; upcoming: boolean }) {
+// A leg of a return trip is tagged "הלוך" / "חזור"; cancelling it while she is
+// also booked on the other leg that day asks which to cancel (spec §6.3).
+function BookingRow({ booking, upcoming, partner }: { booking: MyBooking; upcoming: boolean; partner?: MyBooking }) {
   return (
     <div className={`activity-row booking-row ${booking.ride_cancelled ? "row-cancelled" : ""}`}>
       <div className="activity-date">
@@ -76,7 +94,10 @@ function BookingRow({ booking, upcoming }: { booking: MyBooking; upcoming: boole
       <div className="activity-route">
         <Route {...iconProps} size={20} />
         <div>
-          <strong><GroupName origin={booking.origin} destination={booking.destination} /></strong>
+          <strong>
+            <GroupName origin={booking.origin} destination={booking.destination} />
+            {booking.pair_id && booking.leg && <span className="trip-type leg">{legLabel(booking.leg)}</span>}
+          </strong>
           <span>{formatPrice(booking.price)}</span>
         </div>
       </div>
@@ -90,7 +111,10 @@ function BookingRow({ booking, upcoming }: { booking: MyBooking; upcoming: boole
       <div className="row-actions">
         <DriverContact name={booking.driver_name} phone={booking.driver_phone} email={booking.driver_email} />
         {upcoming && !booking.ride_cancelled && (
-          <CancelBookingButton bookingId={booking.booking_id} />
+          <CancelBookingButton
+            bookingId={booking.booking_id}
+            partner={partner && booking.leg ? { bookingId: partner.booking_id, legName: legLabel(booking.leg) } : undefined}
+          />
         )}
       </div>
     </div>

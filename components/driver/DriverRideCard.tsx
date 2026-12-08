@@ -3,6 +3,7 @@ import { formatTime } from "@/lib/utils/dates";
 import { isPlaced, type Stop } from "@/lib/rides/types";
 import type { DriverPassenger, DriverRide } from "@/lib/driver/types";
 import { avatarColorFor, initialsOf, routeKindLabel, seatsLeftText } from "@/lib/utils/format";
+import { legLabel, otherLegLabel } from "@/lib/driver/pairs";
 import { CollapsibleRideCard } from "@/components/driver/CollapsibleRideCard";
 import { AddPassengerForm, RemovePassengerButton } from "@/components/driver/PassengerControls";
 import { CancelForDateButton } from "@/components/driver/RideDayControls";
@@ -35,6 +36,7 @@ export function DriverRideCard({ ride, date, departed = false, open = false }: {
             <h2><GroupName origin={ride.origin} destination={ride.destination} /></h2>
             <div className="ride-chips">
               <span className={`ride-chip kind ${ride.kind === "one_time" ? "special" : ""}`}>{routeKindLabel(ride.kind)}</span>
+              {ride.leg && ride.partner_route_id && <span className="ride-chip leg">{legLabel(ride.leg)}</span>}
               <span className={`ride-chip ${seatsLeft <= 0 ? "full" : ""}`}>{seatsLeftText(seatsLeft)}</span>
             </div>
           </div>
@@ -44,7 +46,16 @@ export function DriverRideCard({ ride, date, departed = false, open = false }: {
         <>
           {ride.cancelled
             ? <span className="status-pill danger"><i></i>בוטלה לתאריך זה</span>
-            : !departed && <CancelForDateButton routeId={ride.route_id} date={date} />}
+            : !departed && (
+                <CancelForDateButton
+                  routeId={ride.route_id}
+                  date={date}
+                  // The other leg of a return trip, when it runs that day and can still be cancelled (spec §5.8).
+                  partner={ride.leg && ride.partner_route_id && ride.partner_cancellable
+                    ? { routeId: ride.partner_route_id, label: `נסיעת ה${otherLegLabel(ride.leg)}` }
+                    : undefined}
+                />
+              )}
         </>
       }
     >

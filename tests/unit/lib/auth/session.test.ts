@@ -50,6 +50,11 @@ describe("getCurrentUser", () => {
       isAdmin: false,
     });
   });
+  it("throws when the profile can't be read, rather than treat her as not signed up", async () => {
+    signInAs(sb.mock, ID.user);
+    sb.mock.onTable("profiles", { error: { message: "connection reset" } });
+    await expect(getCurrentUser()).rejects.toThrow("PROFILE_UNAVAILABLE");
+  });
 });
 
 // Until a phone is saved, every signed-in page sends her back to onboarding (spec A1).

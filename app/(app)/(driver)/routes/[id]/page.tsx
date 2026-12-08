@@ -36,5 +36,6 @@ async function Editor({ params }: Pick<PageProps<"/routes/[id]">, "params">) {
   if (!route) notFound();
   if (route.ride_cancelled || isPastOneTimeRide(route, format(now, "yyyy-MM-dd HH:mm"))) redirect("/routes");
   const today = format(now, "yyyy-MM-dd");
-  return <RouteEditor groups={groups} route={route} today={today} />;
+  // Keyed by the route: moving to the other leg of a pair starts a fresh form.
+  return <RouteEditor key={route.id} groups={groups} route={route} today={today} />;
 }

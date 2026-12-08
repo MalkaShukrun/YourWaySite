@@ -20,7 +20,9 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
-      const user = await getCurrentUser();
+      // A profile that can't be read throws (lib/auth/session.ts); here that is a
+      // failed sign-in, sent back to /login like the others, not a server error.
+      const user = await getCurrentUser().catch(() => null);
       if (user) {
         return redirectTo(needsOnboarding(user) ? "/login" : homePathFor(user));
       }

@@ -11,6 +11,7 @@ export const ID = {
   place2: "77777777-7777-4777-8777-777777777772",
   route: "44444444-4444-4444-8444-444444444444",
   route2: "44444444-4444-4444-8444-444444444445",
+  route3: "44444444-4444-4444-8444-444444444446",
   pickup: "55555555-5555-4555-8555-555555555551",
   dropoff: "55555555-5555-4555-8555-555555555552",
   booking: "66666666-6666-4666-8666-666666666666",
@@ -26,11 +27,12 @@ export function ride(overrides: Partial<RideSummary> = {}): RideSummary {
     origin: "בית שמש",
     destination: "ירושלים",
     out_time: "07:30:00",
-    return_time: null,
     seats: 4,
     seats_left: 4,
     price: 15,
     notes: null,
+    leg: null,
+    partner_time: null,
     ...overrides,
   };
 }
@@ -55,6 +57,8 @@ export function booking(overrides: Partial<MyBooking> = {}): MyBooking {
     driver_name: "רחל לוי",
     driver_phone: "050-123-4567",
     driver_email: "driver@example.test",
+    leg: null,
+    pair_id: null,
     ...overrides,
   };
 }

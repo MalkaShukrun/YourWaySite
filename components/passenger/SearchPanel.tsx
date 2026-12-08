@@ -2,13 +2,13 @@
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeftRight, LoaderCircle, MapPin, Repeat, RotateCcw, Search, SlidersHorizontal } from "lucide-react";
+import { ArrowLeftRight, LoaderCircle, MapPin, Repeat, RotateCcw, Search, SlidersHorizontal, User } from "lucide-react";
 import { useSearchTransition } from "@/components/passenger/SearchTransition";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { MultiSelect, Select } from "@/components/ui/Select";
 import { TimePicker } from "@/components/ui/TimePicker";
 import type { RideGroup, RideKind } from "@/lib/rides/types";
-import { placeOptions } from "@/lib/rides/search";
+import { DRIVER_QUERY_MAX, placeOptions } from "@/lib/rides/search";
 import { iconProps } from "@/components/ui/icon";
 import { rememberSearch } from "@/components/passenger/BackToSearchLink";
 import { clearRecentSearches, saveRecentSearch } from "@/app/(app)/(passenger)/actions";
@@ -27,10 +27,10 @@ import { SmartSearch } from "@/components/passenger/SmartSearch";
 import type { RecentSearchView } from "@/components/passenger/RecentSearchesMenu";
 import type { ExtractedSearch, PlaceChoice } from "@/lib/smart-search/extract";
 
-type Filters = { groupIds?: string[]; origins?: string[]; destinations?: string[]; date?: string; kind?: RideKind; from?: string; to?: string };
+type Filters = { groupIds?: string[]; origins?: string[]; destinations?: string[]; date?: string; kind?: RideKind; from?: string; to?: string; driver?: string };
 
 // ?origin= and ?destination= hold the place picks; ?group= only comes from older links.
-function searchHref({ groupIds, origins, destinations, date, from, to, kind }: Omit<Filters, "kind"> & { kind?: string }) {
+function searchHref({ groupIds, origins, destinations, date, from, to, kind, driver }: Omit<Filters, "kind"> & { kind?: string }) {
   const params = new URLSearchParams();
   for (const id of groupIds ?? []) params.append("group", id);
   for (const pick of origins ?? []) params.append("origin", pick);
@@ -39,6 +39,7 @@ function searchHref({ groupIds, origins, destinations, date, from, to, kind }: O
   if (from) params.set("from", from);
   if (to) params.set("to", to);
   if (kind) params.set("kind", kind);
+  if (driver?.trim()) params.set("driver", driver.trim());
   const query = params.toString();
   return query ? `/?${query}` : "/";
 }
@@ -90,8 +91,10 @@ export function SearchPanel({
   const [from, setFrom] = useState(initial.from ?? "");
   const [to, setTo] = useState(initial.to ?? "");
   const [kind, setKind] = useState<string>(initial.kind ?? "");
-  // Departure times and ride type wait behind the filters button — open when a link already sets one.
-  const [moreOpen, setMoreOpen] = useState(Boolean(initial.from || initial.to || initial.kind));
+  // Part of a driver's name — filters the results, not kept among recent searches.
+  const [driver, setDriver] = useState(initial.driver ?? "");
+  // Departure times, ride type and driver wait behind the filters button — open when a link already sets one.
+  const [moreOpen, setMoreOpen] = useState(Boolean(initial.from || initial.to || initial.kind || initial.driver));
   // Bumped by "ניקוי", which empties smart search's text too.
   const [smartKey, setSmartKey] = useState(0);
   // The filters smart search filled, shown in green until she changes them.
@@ -100,7 +103,7 @@ export function SearchPanel({
   // same filter can flash again.
   const [flash, setFlash] = useState<{ fields: Field[] }>({ fields: [] });
   const fieldRefs = useRef<Partial<Record<Field, HTMLDivElement | null>>>({});
-  const moreCount = [from, to, kind].filter(Boolean).length;
+  const moreCount = [from, to, kind, driver.trim()].filter(Boolean).length;
   const options = placeOptions(groups);
   const { updating, startUpdate } = useSearchTransition();
 
@@ -152,7 +155,7 @@ export function SearchPanel({
   // where the results are below the filters, takes her down to them.
   function submit(event: FormEvent) {
     event.preventDefault();
-    run({ origins, destinations, date, from, to, kind: (kind || undefined) as RideKind | undefined });
+    run({ origins, destinations, date, from, to, kind: (kind || undefined) as RideKind | undefined, driver });
     const results = document.getElementById("search-results");
     if (results && results.getBoundingClientRect().top > window.innerHeight - 120) {
       const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -170,6 +173,7 @@ export function SearchPanel({
     setFrom("");
     setTo("");
     setKind("");
+    setDriver("");
     setSmartFilled(new Set());
     if (resetSmartSearch) setSmartKey((k) => k + 1);
   }
@@ -206,10 +210,11 @@ export function SearchPanel({
   }
 
   // Smart search's arrow (or Enter): the filters it read from her sentence —
-  // never the sentence itself — fill in, run, and are kept.
+  // never the sentence itself — fill in, run, and are kept. It doesn't read a
+  // driver's name, so the one she typed stays.
   function searchFrom(found: ExtractedSearch) {
     fillFrom(found);
-    run(found);
+    run({ ...found, driver });
   }
 
   // A pick from "התכוונת ל…?": that place only, in its filter.
@@ -382,6 +387,20 @@ export function SearchPanel({
                 searchable
               />,
             )}
+            <label className="field">
+              <span>שם הנהגת</span>
+              <div className="input-shell">
+                <User {...iconProps} size={20} />
+                <input
+                  type="search"
+                  value={driver}
+                  onChange={(e) => setDriver(e.target.value)}
+                  placeholder="כל הנהגות"
+                  maxLength={DRIVER_QUERY_MAX}
+                  autoComplete="off"
+                />
+              </div>
+            </label>
           </div>
         )}
       </form>

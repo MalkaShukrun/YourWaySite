@@ -43,7 +43,7 @@ a.nav-item { text-decoration: none; }
 .search-more { min-width: 45px; padding: 0 12px; justify-content: center; gap: 6px; }
 .search-more.open { border-color: #9BBC9E; background: #F4FAF1; }
 .search-more-count { min-width: 21px; height: 21px; padding: 0 6px; border-radius: 11px; background: var(--green); color: #fff; font-size: 13px; display: inline-grid; place-items: center; }
-.filters-more { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 260px)); gap: 12px; padding-top: 12px; border-top: 1px dashed #dedfd9; }
+.filters-more { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 220px)); gap: 12px; padding-top: 12px; border-top: 1px dashed #dedfd9; }
 /* The date stays on one line however narrow its field. */
 .filters .date-picker .dropdown-trigger > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 780px) {
@@ -51,7 +51,6 @@ a.nav-item { text-decoration: none; }
   .search-actions .btn { flex: 1; }
   .search-actions .search-more { flex: none; }
   .filters-more { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .filters-more > .field:last-child { grid-column: 1 / -1; }
 }
 .btn.is-disabled { color: #8a958f; cursor: not-allowed; }
 
@@ -128,7 +127,6 @@ a.nav-item { text-decoration: none; }
 .editor-stops input::placeholder { font-weight: 500; color: #9aa59f; }
 .btn.is-armed { background: var(--lime); color: var(--green-dark); border-color: #9BC56D; }
 .route-map.is-adding .leaflet-container { cursor: crosshair; }
-.one-time-date { margin-bottom: 15px; }
 .editor-map .large-map.route-map { height: 560px; }
 @media (max-width: 1100px) { .editor-map .large-map.route-map { height: 390px; } }
 @media (max-width: 780px) { .editor-map .large-map.route-map { height: 320px; } }
@@ -286,17 +284,16 @@ a.nav-item { text-decoration: none; }
 .profile-vehicle { margin-top: 4px; }
 .profile-vehicle .btn { flex: 0 0 auto; }
 .profile-subgrid { padding: 14px 0 0; }
-/* Route editor — numbered how-to under the map title */
+/* Route editor — a one-line how-to under the map title */
 .editor-map .panel-title > div { flex: 1; min-width: 0; }
-.map-steps { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; color: #59665F; font-size: 15px; line-height: 1.3; }
-.map-steps li { display: inline-flex; align-items: center; gap: 6px; }
+.map-hint-line { display: flex; align-items: center; gap: 5px; margin: 6px 0 0; color: #59665F; font-size: 15px; line-height: 1.3; }
 .optional-tag { margin-right: 6px; padding: 2px 8px; border-radius: 10px; background: var(--green-soft); color: var(--green); font-size: 14px; font-weight: 700; vertical-align: middle; }
 .editor-stops .stop-place { width: 30px; height: 30px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 8px; color: #9AA7A0; font-size: 0; }
 .editor-stops .stop-place:hover { color: var(--green); background: var(--green-soft); }
 .editor-stops .stop-place.is-placed { color: var(--green); }
 .dropoff-editor-stops .stop-place.is-placed { color: #C2703D; }
 .editor-stops .stop-place.is-armed { color: var(--green-dark); background: var(--lime); }
-.map-steps li > span { width: 20px; height: 20px; flex: 0 0 auto; border-radius: 6px; background: var(--green); color: #fff; display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+
 
 /* Onboarding asks only for name and phone (the email comes from Google), so
    each field gets the full row. */

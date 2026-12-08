@@ -55,7 +55,7 @@ describe("bookRide: one date (spec C3)", () => {
 describe("bookRide: several dates (spec C4)", () => {
   it("books every date with the same stops", async () => {
     expect(await runAction(() => bookRide(booking(["2026-11-02", "2026-11-03", "2026-11-04"])))).toEqual({
-      redirectedTo: "/my-rides?booked=1",
+      redirectedTo: "/my-rides?booked=many",
     });
     expect(bookedDates()).toEqual(["2026-11-02", "2026-11-03", "2026-11-04"]);
     for (const [, args] of sb.mock.client.rpc.mock.calls) {
@@ -88,7 +88,7 @@ describe("bookRide: several dates (spec C4)", () => {
   // Up to 6 dates per request: the ride days in the 7-day window (spec C4).
   it("accepts 6 dates and refuses 7", async () => {
     const six = ["2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06"];
-    expect(await runAction(() => bookRide(booking(six)))).toEqual({ redirectedTo: "/my-rides?booked=1" });
+    expect(await runAction(() => bookRide(booking(six)))).toEqual({ redirectedTo: "/my-rides?booked=many" });
     sb.mock.reset();
     expect(await runAction(() => bookRide(booking([...six, "2026-11-07"])))).toEqual({
       error: "יש לבחור תחנת איסוף ותחנת הורדה מהרשימה.",
