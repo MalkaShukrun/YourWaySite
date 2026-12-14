@@ -201,9 +201,12 @@ test.describe("search (spec C1)", () => {
     await expect(page).toHaveURL(/[?&]driver=%D7%91%D7%AA%D7%99%D7%94$/);
     await expect(cards).toHaveCount(1);
     await expect(cards).toContainText("בתיה שנייה");
-    // The filters button counts it, and "ניקוי" empties it.
+    // The filters button counts it, and "ניקוי" empties it and closes the filters button.
     await expect(page.getByRole("button", { name: "עוד סינונים" })).toContainText("1");
     await page.getByRole("button", { name: "ניקוי", exact: true }).click();
+    await expect(page.getByLabel("שם הנהגת")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "עוד סינונים" })).toHaveAttribute("aria-expanded", "false");
+    await page.getByRole("button", { name: "עוד סינונים" }).click();
     await expect(page.getByLabel("שם הנהגת")).toHaveValue("");
   });
 });
@@ -238,10 +241,68 @@ test("the filters change nothing until she presses search", async ({ page, seed,
   await expect(card(page, b.label)).toHaveCount(0);
   await expect(card(page, a.label)).toHaveCount(1);
 
-  // "ניקוי" empties the filters; the results stay until she searches again.
+  // "ניקוי" puts the search back as it first was: no filters, every ride.
   await clear.click();
   await expect(page.getByRole("combobox", { name: "מאיפה", exact: true })).toHaveValue("מכל מקום");
+  await expect(page).toHaveURL(/\/$/);
+  await expect(card(page, a.label)).toHaveCount(1);
+  await expect(card(page, b.label)).toHaveCount(1);
+});
+
+// Enter in a filter runs the search, unless its list is open: then it only picks.
+test("Enter in a filter runs the search; in an open list it only picks", async ({ page, seed, signIn }) => {
+  const driver = await seed.user("Driver");
+  const [a, b] = [await namedGroup(seed), await namedGroup(seed)];
+  await seed.route(driver, { groupId: a.id, kind: "recurring", weekdays: [0, 1, 2, 3, 4, 5], date: null, time: "23:59" });
+  await seed.route(driver, { groupId: b.id, kind: "recurring", weekdays: [0, 1, 2, 3, 4, 5], date: null, time: "23:59" });
+  await signIn(page, await seed.user("Passenger"));
+  await page.goto("/");
+  await expect(card(page, b.label)).toHaveCount(1);
+
+  // A place list: focus leaves it closed; ↓ or Space opens it, typing filters it.
+  const from = page.getByRole("combobox", { name: "מאיפה", exact: true });
+  const list = page.getByRole("listbox", { name: "מאיפה" });
+  await from.focus();
+  await expect(list).toBeHidden();
+  await from.press("ArrowDown");
+  await expect(list).toBeVisible();
+  await from.press("Escape");
+  await expect(list).toBeHidden();
+  await from.press(" ");
+  await expect(list).toBeVisible();
+  await from.pressSequentially(a.origin);
+
+  // Enter in the open list picks, closes it, and runs nothing.
+  await from.press("Enter");
+  await expect(list).toBeHidden();
+  await expect(from).toHaveValue(a.origin);
+  await page.waitForLoadState("networkidle");
+  await expect(page).toHaveURL(/\/$/);
+  await expect(card(page, b.label)).toHaveCount(1);
+
+  // Enter again, the list closed: the search runs.
+  await from.press("Enter");
+  await expect(page).toHaveURL(/\?origin=[0-9a-f-]{36}$/);
   await expect(card(page, b.label)).toHaveCount(0);
+
+  // The date field: Space or ↓ opens the calendar; Enter on the closed field runs the search.
+  const date = page.getByRole("button", { name: /^תאריך:/ });
+  const calendar = page.getByRole("dialog", { name: "תאריך" });
+  await date.focus();
+  await date.press(" ");
+  await expect(calendar).toBeVisible();
+  await date.press("Escape");
+  await expect(calendar).toBeHidden();
+  await date.press("ArrowDown");
+  await expect(calendar).toBeVisible();
+  await date.press("Escape");
+
+  await page.getByRole("button", { name: "החלפת כיוון" }).click(); // origin → destination, not yet searched
+  await expect(page).toHaveURL(/\?origin=[0-9a-f-]{36}$/);
+  await date.focus();
+  await date.press("Enter");
+  await expect(calendar).toBeHidden();
+  await expect(page).toHaveURL(/\?destination=[0-9a-f-]{36}$/);
 });
 
 const smartBox = (page: Page) => page.getByRole("combobox", { name: /חיפוש חכם/ });
@@ -349,11 +410,30 @@ test("recent searches: kept when she presses search or smart search's arrow, off
   await expect(box).toHaveValue("שלום");
   await expect(recentMenu(page)).toBeVisible();
 
-  // "ניקוי החיפושים האחרונים" clears them, in the database too.
-  const cleared = serverAction(page);
-  await page.getByRole("button", { name: "ניקוי החיפושים האחרונים" }).click();
+  // The ✕ beside a search deletes that one only, at once and with no pop-up,
+  // and never picks it. Focus stays in the box, and the list stays open.
+  await expect(recentMenu(page).getByRole("button", { name: /^מחיקת החיפוש:/ })).toHaveCount(2);
+  let forgotten = serverAction(page);
+  const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  await recentMenu(page).getByRole("button", { name: new RegExp(`^מחיקת החיפוש: ${escape(`${group.city} (מרכז) עד לכל מקום`)}`) }).click();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect(options).toHaveCount(1);
+  await expect(options.locator(".recent-option-route")).toHaveText(`${city} ← לכל מקום`);
+  await expect(box).toBeFocused();
+  await expect(page.locator(".field.smart-filled")).toHaveCount(0);
+  await forgotten;
+
+  // By keyboard: Delete on the marked search deletes it, not the text; with
+  // none left, the list closes.
+  await box.press("ArrowDown");
+  await expect(options.first()).toHaveAttribute("aria-selected", "true");
+  forgotten = serverAction(page);
+  await box.press("Delete");
   await expect(recentMenu(page)).toHaveCount(0);
-  await cleared;
+  await expect(box).toHaveValue("שלום");
+  await forgotten;
+
+  // Deleted in the database too.
   await page.reload();
   await box.click();
   await expect(recentMenu(page)).toHaveCount(0);

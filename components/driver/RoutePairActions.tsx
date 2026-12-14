@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Link2, Link2Off } from "lucide-react";
+import { Link2 } from "lucide-react";
 import { linkRoutes, unlinkRoute } from "@/app/(app)/(driver)/actions";
-import { ConfirmInline } from "@/components/ui/ConfirmInline";
+import { ConfirmAction, type ConfirmItem } from "@/components/ui/ConfirmAction";
 import { Toast } from "@/components/ui/Toast";
 import { iconProps } from "@/components/ui/icon";
 import { GroupName } from "@/components/ui/PlaceName";
@@ -68,42 +68,25 @@ export function LinkRouteButton({ routeId, candidates, preselected }: { routeId:
             {pending ? "מקשר..." : "קישור"}
           </button>
         )}
-        <button type="button" className="btn btn-secondary" onClick={() => setOpen(false)}>ביטול</button>
+        <button type="button" className="btn btn-secondary" onClick={() => setOpen(false)}>סגירה</button>
       </div>
       <Toast message={error.message} id={error.id} />
     </div>
   );
 }
 
-// "ביטול הקישור" (§5.6): both legs stay published, each on its own.
-export function UnlinkRouteButton({ routeId }: { routeId: string }) {
-  const [confirming, setConfirming] = useState(false);
-  const [error, setError] = useState({ message: "", id: 0 });
-  const [pending, startTransition] = useTransition();
-
+// "ביטול הקישור" (§5.6, docs/CANCELLATION-SPEC.md #7): both legs stay
+// published, each on its own. On success the action moves to
+// /routes?saved=unlinked, which shows the notice.
+export function UnlinkRouteButton({ routeId, item }: { routeId: string; item: ConfirmItem }) {
   return (
-    <>
-      {confirming ? (
-        <ConfirmInline
-          question="לבטל את הקישור בין ההלוך לחזור? שתי הנסיעות יישארו מפורסמות, כל אחת בנפרד."
-          confirmLabel="כן, לבטל את הקישור"
-          pendingLabel="מבטל..."
-          pending={pending}
-          onConfirm={() =>
-            startTransition(async () => {
-              const result = await unlinkRoute(routeId);
-              if (result?.error) setError((e) => ({ id: e.id + 1, message: result.error }));
-              setConfirming(false);
-            })
-          }
-          onCancel={() => setConfirming(false)}
-        />
-      ) : (
-        <button type="button" className="btn btn-secondary" onClick={() => setConfirming(true)}>
-          <Link2Off {...iconProps} size={18} /> ביטול הקישור
-        </button>
-      )}
-      <Toast message={error.message} id={error.id} />
-    </>
+    <ConfirmAction
+      verb="cancel"
+      label="ביטול הקישור"
+      question="לבטל את הקישור בין ההלוך לחזור?"
+      item={item}
+      note="שתי הנסיעות יישארו מפורסמות, כל אחת בנפרד."
+      onConfirm={() => unlinkRoute(routeId)}
+    />
   );
 }

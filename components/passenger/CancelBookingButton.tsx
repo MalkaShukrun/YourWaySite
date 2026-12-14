@@ -1,46 +1,36 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { cancelBooking } from "@/app/(app)/(passenger)/actions";
-import { Toast } from "@/components/ui/Toast";
+import { ConfirmAction, type ConfirmItem } from "@/components/ui/ConfirmAction";
 
-// One-click cancellation (SRS §6.2), until the ride leaves. The seat frees up
-// right away, and the ride isn't charged. A leg of a return trip whose other
-// leg she's also booked on that day asks which to cancel: this leg only, or
-// both (docs/RETURN-TRIP-SPEC.md §6.3). `legName` is this leg's ("הלוך").
-export function CancelBookingButton({ bookingId, partner }: { bookingId: string; partner?: { bookingId: string; legName: string } }) {
-  const [pending, startTransition] = useTransition();
-  const [choosing, setChoosing] = useState(false);
-  const [message, setMessage] = useState("");
+// "ביטול ההרשמה" (SRS §6.2, docs/CANCELLATION-SPEC.md #1), until the ride
+// leaves: asks first, naming the ride (`item`), then frees the seat; the ride
+// isn't charged. A leg of a return trip whose other leg she's also booked on
+// that day offers that one too, unchecked (spec §6.3): `otherLegName` names it ("החזור").
+export function CancelBookingButton({
+  bookingId,
+  item,
+  partner,
+}: {
+  bookingId: string;
+  item: ConfirmItem;
+  partner?: { bookingId: string; otherLegName: string };
+}) {
+  const [withPartner, setWithPartner] = useState(false);
 
-  const cancel = (partnerBookingId: string | null = null) =>
-    startTransition(async () => {
-      // On success the action moves to /my-rides?cancelled=1 (or =partial when only
-      // this leg of "ביטול הלוך וחזור" went), which shows the notice.
-      const result = await cancelBooking(bookingId, partnerBookingId);
-      if (result?.error) setMessage(result.error);
-    });
-
-  if (partner && choosing) {
-    return (
-      <span className="confirm-inline">
-        <button type="button" className="btn btn-ghost" disabled={pending} onClick={() => cancel()}>
-          ביטול ה{partner.legName} בלבד
-        </button>
-        <button type="button" className="btn btn-ghost" disabled={pending} onClick={() => cancel(partner.bookingId)}>
-          {pending ? "מבטל…" : "ביטול הלוך וחזור"}
-        </button>
-        <button type="button" className="btn btn-secondary" onClick={() => setChoosing(false)}>חזרה</button>
-        <Toast message={message} />
-      </span>
-    );
-  }
   return (
-    <>
-      <button className="btn btn-ghost" onClick={() => (partner ? setChoosing(true) : cancel())} disabled={pending}>
-        {pending ? "מבטל…" : "ביטול"}
-      </button>
-      <Toast message={message} />
-    </>
+    <ConfirmAction
+      verb="cancel"
+      label="ביטול ההרשמה"
+      question="לבטל את ההרשמה?"
+      item={item}
+      note="המקום שלך יתפנה לנוסעות אחרות."
+      checkbox={partner && { label: `לבטל גם את ההרשמה לנסיעת ה${partner.otherLegName} באותו יום`, checked: withPartner, onChange: setWithPartner }}
+      onClose={() => setWithPartner(false)}
+      // On success the action moves to /my-rides?cancelled=1 (or =partial when
+      // only this leg went), which shows the notice.
+      onConfirm={() => cancelBooking(bookingId, partner && withPartner ? partner.bookingId : null)}
+    />
   );
 }

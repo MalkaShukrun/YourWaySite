@@ -18,6 +18,7 @@ type Props = {
   compact?: boolean; // small pill, e.g. the payments month filter
   note?: ReactNode; // small print under the options
   searchable?: boolean; // the field is a text box that filters the options as you type
+  keyboardSubmits?: boolean; // searchable only: see SearchListProps
 };
 
 // The design's dropdown: a field-style trigger and a floating list with the
@@ -76,7 +77,7 @@ function ListSelect({ value, options, onChange, label, icon, prefix, compact = f
 // Autocomplete variant: type into the field to filter the list, then pick with
 // a click or the arrow keys + Enter. Opening clears the text; leaving the field
 // without picking puts the last pick back.
-function Combobox({ value, options, onChange, label, icon, note }: Props) {
+function Combobox({ value, options, onChange, label, icon, note, keyboardSubmits }: Props) {
   const selected = options.find((o) => o.value === value) ?? options[0];
   return (
     <SearchList
@@ -88,6 +89,7 @@ function Combobox({ value, options, onChange, label, icon, note }: Props) {
       startAt={Math.max(0, options.indexOf(selected))}
       isSelected={(option) => option.value === selected?.value}
       onPick={(option) => onChange(option.value)}
+      keyboardSubmits={keyboardSubmits}
     />
   );
 }
@@ -99,11 +101,12 @@ type MultiProps = {
   label: string; // accessible name for the list
   allLabel: string; // the first option, picked when nothing else is — it clears the rest
   icon?: ReactNode;
+  keyboardSubmits?: boolean; // see SearchListProps
 };
 
 // Searchable select that picks several options: clicking an option toggles it
 // and the list stays open. The field shows the first pick and how many more.
-export function MultiSelect({ values, options, onChange, label, allLabel, icon }: MultiProps) {
+export function MultiSelect({ values, options, onChange, label, allLabel, icon, keyboardSubmits }: MultiProps) {
   return (
     <SearchList
       label={label}
@@ -114,6 +117,7 @@ export function MultiSelect({ values, options, onChange, label, allLabel, icon }
       isSelected={(option) => (option.value ? values.includes(option.value) : values.length === 0)}
       onPick={(option) => onChange(toggleValue(values, option.value))}
       multiple
+      keyboardSubmits={keyboardSubmits}
     />
   );
 }
@@ -129,10 +133,27 @@ type SearchListProps = {
   isSelected: (option: SelectOption) => boolean;
   onPick: (option: SelectOption) => void;
   multiple?: boolean; // picking keeps the list open
+  // Enter in the closed field sends its form (the search's filters). So that
+  // Enter there isn't taken by the list, it doesn't open on focus — a click,
+  // typing, ↓ or Space opens it — and a pick with Enter closes it, even with
+  // `multiple`: the next Enter sends the form.
+  keyboardSubmits?: boolean;
 };
 
 // The text field and list that Combobox and MultiSelect share.
-function SearchList({ label, icon, note, options, unfiltered = options, display, startAt = 0, isSelected, onPick, multiple = false }: SearchListProps) {
+function SearchList({
+  label,
+  icon,
+  note,
+  options,
+  unfiltered = options,
+  display,
+  startAt = 0,
+  isSelected,
+  onPick,
+  multiple = false,
+  keyboardSubmits = false,
+}: SearchListProps) {
   const { open, setOpen, ref } = usePopover();
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
@@ -150,9 +171,9 @@ function SearchList({ label, icon, note, options, unfiltered = options, display,
     setOpen(true);
   }
 
-  function pick(option: SelectOption) {
+  function pick(option: SelectOption, { byEnter = false } = {}) {
     onPick(option);
-    if (multiple) return setQuery("");
+    if (multiple && !(byEnter && keyboardSubmits)) return setQuery("");
     setQuery(null);
     setOpen(false);
   }
@@ -166,7 +187,11 @@ function SearchList({ label, icon, note, options, unfiltered = options, display,
     } else if (event.key === "Enter" && open) {
       // Don't submit the form while choosing.
       event.preventDefault();
-      if (matches[active]) pick(matches[active]);
+      if (matches[active]) pick(matches[active], { byEnter: true });
+    } else if (event.key === " " && !open && keyboardSubmits) {
+      // Opens the list, as Enter does in other fields.
+      event.preventDefault();
+      show();
     } else if (event.key === "Tab") {
       setOpen(false);
     }
@@ -193,7 +218,7 @@ function SearchList({ label, icon, note, options, unfiltered = options, display,
           autoComplete="off"
           value={typing ?? display}
           placeholder={display}
-          onFocus={show}
+          onFocus={keyboardSubmits ? undefined : show}
           onChange={(event) => {
             setQuery(event.target.value);
             setActive(0);

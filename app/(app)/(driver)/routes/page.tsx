@@ -4,9 +4,9 @@ import Link from "next/link";
 import { ArrowLeftRight, CalendarDays, Clock, Copy, Pencil, Plus, Repeat, Users } from "lucide-react";
 import { format } from "date-fns";
 import { requireUser } from "@/lib/auth/session";
-import { formatRideDate, formatTime, israelNow } from "@/lib/utils/dates";
+import { formatRideDate, formatTime, israelNow, whenAndDeparture } from "@/lib/utils/dates";
 import { formatPrice, routeKindLabel, weekdaysLabel } from "@/lib/utils/format";
-import { getMyRoutes, isPastOneTimeRide, routeTab } from "@/lib/driver/data";
+import { getMyRoutes, getUpcomingBookingCounts, isPastOneTimeRide, routeTab } from "@/lib/driver/data";
 import { canLink, isCurrentRoute, legLabel, likelyPartner, otherLegLabel, partnerOf, withPartnersTogether } from "@/lib/driver/pairs";
 import type { DriverRoute } from "@/lib/driver/types";
 import { ArchiveRouteButton } from "@/components/driver/ArchiveRouteButton";
@@ -61,6 +61,8 @@ async function Routes({ searchParams }: Pick<PageProps<"/routes">, "searchParams
     rows.sort((a, b) => `${b.ride_date} ${b.out_time}`.localeCompare(`${a.ride_date} ${a.out_time}`));
   }
   const saved = typeof query.saved === "string" ? SAVED[query.saved] ?? "" : "";
+  // Upcoming bookings, for the warning in the removal pop-up: only active routes can be removed.
+  const booked = tab === "active" ? await getUpcomingBookingCounts(routes.filter((r) => routeTab(r, now) === "active"), now) : {};
 
   return (
     <>
@@ -99,6 +101,7 @@ async function Routes({ searchParams }: Pick<PageProps<"/routes">, "searchParams
                 }))}
                 tab={tab}
                 now={now}
+                booked={booked}
               />
             ));
             // A pair takes a row of its own: the outbound, then its return beside it.
@@ -122,17 +125,24 @@ function RouteCard({
   candidates,
   tab,
   now,
+  booked,
 }: {
   route: DriverRoute;
   partner?: DriverRoute;
   candidates: LinkCandidate[];
   tab: "active" | "history" | "cancelled";
   now: string;
+  booked: Record<string, number>; // upcoming bookings by route
 }) {
   const copyLink = (
     <Link className="btn btn-secondary" href={`/routes/new?copy=${route.id}`}><Copy {...iconProps} size={18} /> שכפול נסיעה</Link>
   );
   const leg = partner && route.leg;
+  // The route as the cancel pop-ups name it (docs/CANCELLATION-SPEC.md #6, #7).
+  const routeItem = {
+    title: <GroupName origin={route.origin} destination={route.destination} />,
+    details: whenAndDeparture(whenOf(route), route.out_time),
+  };
   // Among the details it has an icon like the other lines; in the "הלוך וחזור" box, the heading has it.
   const partnerLine = (withIcon: boolean) => leg && partner && (
     <p className="route-partner">
@@ -170,7 +180,22 @@ function RouteCard({
               {partnerLine(false)}
               <div className="route-pair-actions">
                 {route.pair_id ? (
-                  <UnlinkRouteButton routeId={route.id} />
+                  <UnlinkRouteButton
+                    routeId={route.id}
+                    item={
+                      leg && partner
+                        ? {
+                            title: routeItem.title,
+                            details: (
+                              <>
+                                {routeItem.details} · נסיעת ה{otherLegLabel(leg)}:{" "}
+                                <GroupName origin={partner.origin} destination={partner.destination} />, יציאה ב־{formatTime(partner.out_time)}
+                              </>
+                            ),
+                          }
+                        : routeItem
+                    }
+                  />
                 ) : (
                   <>
                     {isCurrentRoute(route, now) && (
@@ -187,7 +212,10 @@ function RouteCard({
             <div className="route-remove">
               <ArchiveRouteButton
                 routeId={route.id}
+                item={routeItem}
                 partnerLabel={leg && partner && !isPastOneTimeRide(partner, now) ? `נסיעת ה${otherLegLabel(leg)}` : undefined}
+                booked={booked[route.id] ?? 0}
+                partnerBooked={partner ? booked[partner.id] ?? 0 : 0}
               />
             </div>
           </>

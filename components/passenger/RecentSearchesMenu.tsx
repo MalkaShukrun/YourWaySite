@@ -27,22 +27,24 @@ function Places({ picks, anywhere }: { picks: CityPicks[]; anywhere: string }) {
 // The dropdown under smart search on every focus of its box: her 3
 // latest searches, each with everything it holds — every place picked at
 // both ends, the date, the departure times and the ride type. SmartSearch
-// owns focus and the keyboard (↑ ↓ Enter Esc); a press here never takes
-// focus from the box, so the list stays open.
+// owns focus and the keyboard (↑ ↓ Enter Delete Esc); a press here never
+// takes focus from the box, so the list stays open. The ✕ beside a search
+// deletes that one only, at once, with no pop-up: it sits apart from the
+// search, in its own tap-sized square, so choosing one never deletes it.
 export function RecentSearchesMenu({
   id,
   searches,
   active,
   onPick,
   onActive,
-  onClear,
+  onForget,
 }: {
   id: string;
   searches: RecentSearchView[];
   active: number;
   onPick: (search: RecentSearchView) => void;
   onActive: (index: number) => void;
-  onClear: () => void;
+  onForget: (index: number) => void;
 }) {
   const keepFocus = (event: { preventDefault: () => void }) => event.preventDefault();
 
@@ -55,46 +57,56 @@ export function RecentSearchesMenu({
         {searches.map((search, i) => {
           const { details } = search;
           const route = `${fullPlaces(search.origin, "מכל מקום")} עד ${fullPlaces(search.destination, "לכל מקום")}`;
+          const name = [route, ...details.map((d) => d.text)].join(", ");
           return (
-            <li
-              key={search.key}
-              id={recentOptionId(id, i)}
-              role="option"
-              aria-selected={i === active}
-              aria-label={[route, ...details.map((d) => d.text)].join(", ")}
-              className={`recent-option${i === active ? " active" : ""}`}
-              onMouseDown={keepFocus}
-              onMouseMove={() => i !== active && onActive(i)}
-              onClick={() => onPick(search)}
-            >
-              <History {...iconProps} size={15} aria-hidden="true" />
-              <div className="recent-option-body">
-                <div className="recent-option-route">
-                  <Places picks={search.origin} anywhere="מכל מקום" />
-                  <span className="recent-option-arrow"> ← </span>
-                  <Places picks={search.destination} anywhere="לכל מקום" />
-                </div>
-                {details.length > 0 && (
-                  <div className="recent-option-details">
-                    {details.map(({ type, text }) => {
-                      const Icon = DETAIL_ICONS[type];
-                      return (
-                        <span key={type} className={`recent-detail ${type}`}>
-                          <Icon {...iconProps} size={13} aria-hidden="true" />
-                          {text}
-                        </span>
-                      );
-                    })}
+            <li key={search.key} role="none" className={`recent-row${i === active ? " active" : ""}`} onMouseMove={() => i !== active && onActive(i)}>
+              <div
+                id={recentOptionId(id, i)}
+                role="option"
+                aria-selected={i === active}
+                aria-label={name}
+                className="recent-option"
+                onMouseDown={keepFocus}
+                onClick={() => onPick(search)}
+              >
+                <History {...iconProps} size={15} aria-hidden="true" />
+                <div className="recent-option-body">
+                  <div className="recent-option-route">
+                    <Places picks={search.origin} anywhere="מכל מקום" />
+                    <span className="recent-option-arrow"> ← </span>
+                    <Places picks={search.destination} anywhere="לכל מקום" />
                   </div>
-                )}
+                  {details.length > 0 && (
+                    <div className="recent-option-details">
+                      {details.map(({ type, text }) => {
+                        const Icon = DETAIL_ICONS[type];
+                        return (
+                          <span key={type} className={`recent-detail ${type}`}>
+                            <Icon {...iconProps} size={13} aria-hidden="true" />
+                            {text}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
+              {/* Not a stop on the keyboard: focus stays in the box, where Delete does the same. */}
+              <button
+                type="button"
+                className="recent-forget"
+                tabIndex={-1}
+                aria-label={`מחיקת החיפוש: ${name}`}
+                title="מחיקת החיפוש"
+                onMouseDown={keepFocus}
+                onClick={() => onForget(i)}
+              >
+                <X {...iconProps} size={18} aria-hidden="true" />
+              </button>
             </li>
           );
         })}
       </ul>
-      <button type="button" className="recent-menu-clear" onMouseDown={keepFocus} onClick={onClear}>
-        <X {...iconProps} size={13} aria-hidden="true" /> ניקוי החיפושים האחרונים
-      </button>
     </div>
   );
 }

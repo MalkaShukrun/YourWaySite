@@ -6,10 +6,24 @@ import { RowActions } from "@/components/admin/RowActions";
 
 type Props = { place: { id: string; city: string; neighborhood: string }; groupCount: number };
 
-// Edit or delete a place — delete only when no group uses it (asks first).
+// Edit or delete a place — delete only when no group uses it (asks first,
+// naming the place: docs/CANCELLATION-SPEC.md #9).
 export function PlaceActions({ place, groupCount }: Props) {
   return (
-    <RowActions deleteQuestion="למחוק את המקום?" onDelete={groupCount === 0 ? () => deletePlace(place.id) : undefined}>
+    <RowActions
+      remove={
+        groupCount === 0
+          ? {
+              label: "מחיקת המקום",
+              question: "למחוק את המקום?",
+              item: { title: `${place.city}, ${place.neighborhood}` },
+              note: "אי אפשר להחזיר אותו.",
+              success: "המקום נמחק",
+              action: () => deletePlace(place.id),
+            }
+          : undefined
+      }
+    >
       {() => <PlaceDialog place={place} />}
     </RowActions>
   );

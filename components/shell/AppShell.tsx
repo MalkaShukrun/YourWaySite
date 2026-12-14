@@ -5,6 +5,7 @@ import { AdminNavLink, Sidebar } from "./Sidebar";
 import { Header, UserMenu } from "./Header";
 import { BottomNav } from "./BottomNav";
 import { IdleLogout } from "@/components/auth/IdleLogout";
+import { ToastHost } from "@/components/ui/Toast";
 
 // The signed-in layout from the design: sidebar, top bar, mobile tab bar.
 // Menus read the URL and the user, so they stream in behind <Suspense>;
@@ -37,6 +38,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <BottomNavForUser />
       </Suspense>
       <IdleLogout />
+      <ToastHost />
     </div>
   );
 }

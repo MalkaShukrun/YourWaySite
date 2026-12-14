@@ -628,7 +628,7 @@ export function RouteEditor({ groups, route, copyFrom, copyReturn, opposite, tod
               <button type="submit" className="btn btn-primary" disabled={!hydrated || pending}>
                 {pending ? "שומר..." : "שמירה"}
               </button>
-              <Link className="btn btn-secondary" href="/routes">ביטול</Link>
+              <Link className="btn btn-secondary" href="/routes">חזרה</Link>
             </div>
           </div>
         </section>

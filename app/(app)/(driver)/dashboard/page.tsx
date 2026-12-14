@@ -88,7 +88,15 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
             </summary>
             <div className="today-list">
               {rides.map((ride, i) => (
-                <DriverRideCard key={ride.route_id} ride={ride} date={day} departed={rideDeparted(day, ride)} open={day === openDay && i === 0} />
+                <DriverRideCard
+                  key={ride.route_id}
+                  ride={ride}
+                  date={day}
+                  departed={rideDeparted(day, ride)}
+                  open={day === openDay && i === 0}
+                  // Its other leg's passengers that day, for the cancel pop-up's warning.
+                  partnerBooked={rides.find((r) => r.route_id === ride.partner_route_id)?.passengers.length ?? 0}
+                />
               ))}
             </div>
           </details>

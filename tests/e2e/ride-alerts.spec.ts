@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./support/fixtures";
-import { israelDate, toast } from "./support/ui";
+import { confirmDialog, israelDate, toast } from "./support/ui";
 import type { Seed } from "../integration/support/seed";
 
 // Ride alerts (spec C10, C11): asking to hear about a ride from a search with
@@ -187,7 +187,15 @@ test.describe("ride alerts", () => {
     await expect(highlighted).toContainText("יציאה 22:00–02:00");
     await expect(page.getByText("2 מתוך 3")).toBeVisible();
 
-    await highlighted.getByRole("button", { name: "ביטול" }).click();
+    // Focus waits on its button; nothing is cancelled until she confirms.
+    const cancel = highlighted.getByRole("button", { name: "ביטול ההתראה" });
+    await expect(cancel).toBeFocused();
+    await cancel.click();
+    const dialog = confirmDialog(page, "לבטל את ההתראה?");
+    await expect(dialog).toContainText("יציאה 22:00–02:00");
+    await expect(dialog).toContainText("לא יישלחו לך עוד מיילים עליה.");
+    await expect(alertRows(page)).toHaveCount(2);
+    await dialog.getByRole("button", { name: "כן, לבטל" }).click();
     await expect(page).toHaveURL(/\/alerts\?cancelled=1$/);
     await expect(toast(page, "ההתראה בוטלה")).toBeVisible();
     await expect(alertRows(page)).toHaveCount(1);

@@ -7,6 +7,7 @@ import {
   fullPlaces,
   hasAnyFilter,
   MAX_RECENT_SEARCHES,
+  pgTextArray,
   placeNames,
   recentKey,
   searchDetails,
@@ -26,6 +27,15 @@ const places = placeNames(groups);
 const TODAY = "2025-06-22";
 
 // Recent searches, kept in the database (search_history) and offered under smart search.
+// The ✕ beside a recent search filters on array columns: each value quoted.
+describe("pgTextArray", () => {
+  it("quotes each value, and escapes quotes and backslashes in it", () => {
+    expect(pgTextArray([])).toBe("{}");
+    expect(pgTextArray(["city:בית שמש", "a1b2"])).toBe('{"city:בית שמש","a1b2"}');
+    expect(pgTextArray(['city:בית"ר, {עילית}\\'])).toBe('{"city:בית\\"ר, {עילית}\\\\"}');
+  });
+});
+
 describe("asRecentSearch and recentKey", () => {
   it("keeps the filters only, the places in a fixed order", () => {
     expect(asRecentSearch({ origins: [RAMA_G, RAMA_A, RAMA_G], destinations: undefined, date: "2025-06-24", from: "", kind: "recurring" })).toEqual({

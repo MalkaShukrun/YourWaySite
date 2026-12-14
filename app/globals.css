@@ -220,12 +220,10 @@ a.nav-item { text-decoration: none; }
 .panel.collapsed .panel-title { border-bottom: 0; }
 .group-row.is-hidden strong { color: #8A968F; }
 .group-row .row-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.group-row > .confirm-inline { flex-wrap: wrap; }
 .group-dialog-fields { padding: 20px 0 16px; }
 /* The place list opens past the bottom of this short dialog: let it show
    instead of being cut off by the card's scroll box. */
 .modal-card:has(.group-dialog-fields .dropdown.open) { overflow: visible; }
-@media (max-width: 780px) { .group-row > .confirm-inline { grid-column: 2; } }
 
 /* Admin — the weekly table. This week's days, on top,
    are marked in lime as the upcoming days' today; their total closes them off
@@ -351,7 +349,7 @@ a.nav-item { text-decoration: none; }
   .places-fold-all { padding: 12px 17px; }
   .place-city-head { grid-template-columns: 42px minmax(0, 1fr) auto; }
   .place-row { grid-template-columns: minmax(0, 1fr); padding-inline-start: 72px; }
-  .place-row > .row-actions, .place-row > .confirm-inline { grid-column: 1; }
+  .place-row > .row-actions { grid-column: 1; }
 }
 .panel + .panel:has(.panel-action) { margin-top: 18px; }
 

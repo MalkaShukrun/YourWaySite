@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { ChevronDown, Clock } from "lucide-react";
 import { usePopover } from "./usePopover";
 import { iconProps } from "@/components/ui/icon";
@@ -15,13 +15,25 @@ type Props = {
   icon?: ReactNode;
   disabled?: boolean;
   placeholder?: string; // shown while value is ""
+  // Enter on the closed field sends its form (the search's filters); Space or
+  // ↓ opens the panel.
+  keyboardSubmits?: boolean;
 };
 
 // The design's time field: a trigger like the dropdown and two scrolling
 // columns (hours, then minutes in 5-minute steps). Used instead of the native
 // <input type="time">, whose picker ignores the RTL layout.
-export function TimePicker({ value, onChange, label, icon = <Clock {...iconProps} size={20} />, disabled = false, placeholder = "" }: Props) {
+export function TimePicker({
+  value,
+  onChange,
+  label,
+  icon = <Clock {...iconProps} size={20} />,
+  disabled = false,
+  placeholder = "",
+  keyboardSubmits = false,
+}: Props) {
   const { open, setOpen, ref } = usePopover();
+  const triggerRef = useRef<HTMLButtonElement>(null);
   // Nothing is highlighted while empty; the other part starts at 00.
   const [hour, minute] = value ? value.split(":") : ["", ""];
   const hoursRef = useRef<HTMLDivElement>(null);
@@ -38,9 +50,21 @@ export function TimePicker({ value, onChange, label, icon = <Clock {...iconProps
 
   const minutes = !minute || MINUTES.includes(minute) ? MINUTES : [...MINUTES, minute].sort();
 
+  function onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+    if (open) return;
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setOpen(true);
+    } else if (event.key === "Enter" && keyboardSubmits) {
+      event.preventDefault();
+      event.currentTarget.form?.requestSubmit();
+    }
+  }
+
   return (
     <div className={`dropdown time-picker ${open ? "open" : ""}`} ref={ref}>
       <button
+        ref={triggerRef}
         type="button"
         className="input-shell dropdown-trigger"
         aria-haspopup="dialog"
@@ -48,6 +72,7 @@ export function TimePicker({ value, onChange, label, icon = <Clock {...iconProps
         aria-label={`${label}: ${value || placeholder}`}
         disabled={disabled}
         onClick={() => setOpen(!open)}
+        onKeyDown={onKeyDown}
       >
         {icon}
         {value ? <span dir="ltr">{value}</span> : <span className="placeholder">{placeholder}</span>}
@@ -80,6 +105,8 @@ export function TimePicker({ value, onChange, label, icon = <Clock {...iconProps
                   onClick={() => {
                     onChange(`${hour || "00"}:${m}`);
                     setOpen(false);
+                    // The minute's button goes with the panel: focus back on the field.
+                    triggerRef.current?.focus();
                   }}
                 >
                   {m}

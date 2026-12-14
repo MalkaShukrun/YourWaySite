@@ -11,7 +11,7 @@ import type { RideGroup, RideKind } from "@/lib/rides/types";
 import { DRIVER_QUERY_MAX, placeOptions } from "@/lib/rides/search";
 import { iconProps } from "@/components/ui/icon";
 import { rememberSearch } from "@/components/passenger/BackToSearchLink";
-import { clearRecentSearches, saveRecentSearch } from "@/app/(app)/(passenger)/actions";
+import { forgetRecentSearch, saveRecentSearch } from "@/app/(app)/(passenger)/actions";
 import {
   addRecentSearch,
   asRecentSearch,
@@ -70,7 +70,8 @@ const FLASH: Keyframe[] = [
 // under the filters button, departure time range and ride type.
 //
 // The results load only when she runs the search: "חיפוש" (or Enter in
-// a filter), or smart search's arrow (or Enter in it). Changing a filter, or
+// a filter whose list is closed — Enter in an open list only picks), or smart
+// search's arrow (or Enter in it). Changing a filter, or
 // picking a recent search, only fills the filters. Running a search is also
 // what keeps it among her recent searches (search_history, 0050).
 export function SearchPanel({
@@ -132,9 +133,12 @@ export function SearchPanel({
     saveRecentSearch(search).catch(() => {});
   }
 
-  function forgetRecent() {
-    setRecent([]);
-    clearRecentSearches().catch(() => {});
+  // The ✕ beside one of them: that search only leaves the list, at once, and
+  // the database. No pop-up: it's one search, and she can run it again.
+  function forgetRecent(search: RecentSearch) {
+    const key = recentKey(search);
+    setRecent((list) => list.filter((s) => recentKey(s) !== key));
+    forgetRecentSearch(search).catch(() => {});
   }
 
   // A recent search picked under smart search: its filters fill in, flashing
@@ -163,9 +167,17 @@ export function SearchPanel({
     }
   }
 
-  // "ניקוי" empties the filters, and smart search's box too (a new one). Its
-  // own X has emptied the box already, and keeps it focused. The results stay
-  // until she searches again.
+  // "ניקוי" puts the search back as it was when the page first opened: the
+  // filters empty, smart search's box too (a new one), the filters button
+  // closed, and every ride shown again. Not kept among her recent searches.
+  function reset() {
+    clear();
+    setMoreOpen(false);
+    if (shownHref !== "/") startUpdate(() => router.push("/", { scroll: false }));
+  }
+
+  // Empties the filters, and smart search's box unless its own X has emptied
+  // it already (and keeps it focused). The results stay until she searches again.
   function clear({ resetSmartSearch = true } = {}) {
     setOrigins([]);
     setDestinations([]);
@@ -256,7 +268,7 @@ export function SearchPanel({
           onSearch={searchFrom}
           onPick={pickPlace}
           onClear={() => clear({ resetSmartSearch: false })}
-          recent={{ searches: recentViews, onPick: pickRecent, onClear: forgetRecent }}
+          recent={{ searches: recentViews, onPick: pickRecent, onForget: forgetRecent }}
         />
         <div className="filter-places">
           {field(
@@ -272,6 +284,7 @@ export function SearchPanel({
               options={options}
               allLabel="מכל מקום"
               icon={<MapPin {...iconProps} size={20} />}
+              keyboardSubmits
             />,
           )}
           {/* For the ride back: origin and destination trade places. */}
@@ -301,6 +314,7 @@ export function SearchPanel({
               options={options}
               allLabel="לכל מקום"
               icon={<MapPin {...iconProps} size={20} />}
+              keyboardSubmits
             />,
           )}
         </div>
@@ -318,6 +332,7 @@ export function SearchPanel({
             min={today}
             placeholder="כל השבוע"
             clearable
+            keyboardSubmits
           />,
         )}
         <div className="search-actions">
@@ -335,7 +350,7 @@ export function SearchPanel({
             {moreCount > 0 && <span className="search-more-count" aria-hidden="true">{moreCount}</span>}
           </button>
           {/* Always there, beside the filters button. */}
-          <button type="button" className="btn btn-secondary search-clear" onClick={() => clear()}>
+          <button type="button" className="btn btn-secondary search-clear" onClick={reset}>
             <RotateCcw {...iconProps} size={18} />
             ניקוי
           </button>
@@ -357,6 +372,7 @@ export function SearchPanel({
                   changedByHand("from");
                 }}
                 placeholder="כל שעה"
+                keyboardSubmits
               />,
             )}
             {field(
@@ -370,6 +386,7 @@ export function SearchPanel({
                   changedByHand("to");
                 }}
                 placeholder="כל שעה"
+                keyboardSubmits
               />,
             )}
             {field(
@@ -385,6 +402,7 @@ export function SearchPanel({
                 options={KIND_OPTIONS}
                 icon={<Repeat {...iconProps} size={20} />}
                 searchable
+                keyboardSubmits
               />,
             )}
             <label className="field">

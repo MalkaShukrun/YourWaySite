@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./support/fixtures";
 import { rideDay, type Seed, type User } from "../integration/support/seed";
-import { choose, chooseTime, openForm, toast } from "./support/ui";
+import { choose, chooseTime, confirmDialog, openForm, toast } from "./support/ui";
 
 // Return trips (docs/RETURN-TRIP-SPEC.md): the driver publishes a ride with
 // its return, adds or links the other direction, removes both; the passenger
@@ -157,7 +157,9 @@ test.describe("the driver (spec §5)", () => {
     await expect(routeCard(page, groups.thereLabel)).toContainText("נסיעת חזור ב־17:30");
 
     await routeCard(page, groups.backLabel).getByRole("button", { name: "ביטול הקישור" }).click();
-    await routeCard(page, groups.backLabel).getByRole("button", { name: "כן, לבטל את הקישור" }).click();
+    const unlink = confirmDialog(page, "לבטל את הקישור בין ההלוך לחזור?");
+    await expect(unlink).toContainText("נסיעת ההלוך");
+    await unlink.getByRole("button", { name: "כן, לבטל" }).click();
     await expect(toast(page, "הקישור בוטל")).toBeVisible();
     await expect(routeCard(page, groups.thereLabel).locator(".trip-type.leg")).toHaveCount(0);
   });
@@ -168,13 +170,49 @@ test.describe("the driver (spec §5)", () => {
     await linkedPair(seed, driver, groups);
     await signIn(page, driver);
 
-    // Removing one leg offers its partner too, checked by default.
+    // Removing one leg offers its partner too, unchecked; she checks it.
     await page.goto("/routes");
     const out = routeCard(page, groups.thereLabel);
     await out.getByRole("button", { name: "הסרת המסלול" }).click();
-    await expect(out.getByRole("checkbox", { name: "להסיר גם את נסיעת החזור" })).toBeChecked();
-    await out.getByRole("button", { name: "כן, להסיר" }).click();
+    const dialog = confirmDialog(page, "להסיר את המסלול?");
+    const alsoReturn = dialog.getByRole("checkbox", { name: "להסיר גם את נסיעת החזור" });
+    await expect(alsoReturn).not.toBeChecked();
+    await alsoReturn.check();
+    await dialog.getByRole("button", { name: "כן, להסיר" }).click();
+    await expect(toast(page, "המסלולים הוסרו")).toBeVisible();
     await expect(page.locator(".route-card").filter({ hasText: groups.origin })).toHaveCount(0);
+  });
+
+  // The other leg's checkbox starts unchecked; the warning to tell passengers
+  // shows only for a ride that has some, here the return once she adds it.
+  test("cancelling a date offers the other leg unchecked, and warns only for booked passengers", async ({ page, seed, signIn }) => {
+    const groups = await groupsBothWays(seed);
+    const driver = await seed.user("Driver");
+    const { ret } = await linkedPair(seed, driver, groups);
+    const date = rideDay(1);
+    await seed.book(await seed.user("Passenger"), ret, date);
+    await signIn(page, driver);
+
+    await page.goto(`/dashboard?date=${date}`);
+    // Both legs run every day, so the week opens on today: open the ride's day.
+    const day = page.locator("details").filter({ has: page.locator("summary", { hasText: ` ${Number(date.slice(8))} ב` }) });
+    await day.locator("summary").click();
+    const outCard = day.locator(".today-card").filter({ hasText: groups.origin.split(",")[0] }).filter({ hasText: "07:00" });
+    await outCard.getByRole("button", { name: "ביטול הנסיעה לתאריך זה בלבד" }).click();
+    const dialog = confirmDialog(page, "לבטל את הנסיעה בתאריך זה?");
+    const alsoReturn = dialog.getByRole("checkbox", { name: "לבטל גם את נסיעת החזור באותו יום" });
+    await expect(alsoReturn).not.toBeChecked();
+    await expect(dialog.locator(".confirm-warning")).toHaveCount(0);
+    await alsoReturn.check();
+    await expect(dialog.locator(".confirm-warning")).toHaveText("יש נוסעות רשומות. עדכני אותן על השינוי.");
+    // Every pop-up in the same order: the item, the sentence, the warning, the checkbox, the buttons.
+    const parts = await dialog.locator(":scope > :not(.modal-icon, h2)").evaluateAll((els) =>
+      els.map((el) => (el.querySelector(".confirm-item") ? "item+note" : el.className.split(" ").find((c: string) => c.startsWith("confirm-") || c === "check-row"))),
+    );
+    expect(parts).toEqual(["item+note", "confirm-warning", "check-row", "confirm-dialog-buttons"]);
+    await alsoReturn.uncheck();
+    await expect(dialog.locator(".confirm-warning")).toHaveCount(0);
+    await dialog.getByRole("button", { name: "חזרה" }).click();
   });
 });
 
@@ -187,7 +225,7 @@ test.describe("the passenger (spec §6)", () => {
 
     await page.goto("/");
     const card = page.locator(".trip-card").filter({ hasText: groups.origin.split(",")[0] }).filter({ hasText: "יציאה ב־07:00" });
-    await expect(card).toContainText("יש גם נסיעת חזור ב־17:30");
+    await expect(card.locator(".trip-partner")).toHaveText("נסיעת חזור ב־17:30");
 
     const date = rideDay(1);
     await page.goto(`/ride/${out.id}?date=${date}`);
@@ -206,10 +244,14 @@ test.describe("the passenger (spec §6)", () => {
     await expect(rows.locator(".trip-type.leg", { hasText: "הלוך" })).toHaveCount(1);
     await expect(rows.locator(".trip-type.leg", { hasText: "חזור" })).toHaveCount(1);
 
-    // Cancelling one leg offers both.
+    // Cancelling one leg offers the other too, unchecked; she adds it.
     const outRow = rows.filter({ has: page.locator(".trip-type.leg", { hasText: "הלוך" }) });
-    await outRow.getByRole("button", { name: "ביטול", exact: true }).click();
-    await outRow.getByRole("button", { name: "ביטול הלוך וחזור" }).click();
+    await outRow.getByRole("button", { name: "ביטול ההרשמה" }).click();
+    const dialog = confirmDialog(page, "לבטל את ההרשמה?");
+    const alsoReturn = dialog.getByRole("checkbox", { name: "לבטל גם את ההרשמה לנסיעת החזור באותו יום" });
+    await expect(alsoReturn).not.toBeChecked();
+    await alsoReturn.check();
+    await dialog.getByRole("button", { name: "כן, לבטל" }).click();
     await expect(toast(page, "ההרשמה בוטלה")).toBeVisible();
     await expect(page.locator(".booking-row").filter({ hasText: groups.origin.split(",")[0] })).toHaveCount(0);
   });

@@ -92,6 +92,10 @@ const fillRank = (dates: RideSummary[]) =>
 // last; within each, by driver name (Hebrew order); one driver's
 // routes keep the search order, by their first date. Each route's dates stay
 // in order.
+//
+// The two legs of a return trip (spec §6.1) stay side by side, the outbound
+// always first, and are placed as one: full only when both legs are, empty
+// only when neither has a passenger, and partly booked otherwise.
 export function groupByRoute(rides: RideSummary[]): RideSummary[][] {
   const byRoute = new Map<string, RideSummary[]>();
   for (const ride of rides) {
@@ -99,7 +103,23 @@ export function groupByRoute(rides: RideSummary[]): RideSummary[][] {
     if (dates) dates.push(ride);
     else byRoute.set(ride.route_id, [ride]);
   }
-  return [...byRoute.values()].sort(
-    (a, b) => fillRank(a) - fillRank(b) || a[0].driver_name.localeCompare(b[0].driver_name, "he"),
-  );
+
+  // A return trip's legs that are both in the results make one unit; any
+  // other card is a unit of its own.
+  const units = new Map<string, RideSummary[][]>();
+  for (const card of byRoute.values()) {
+    const key = card[0].pair_id ?? card[0].route_id;
+    const unit = units.get(key);
+    if (unit) unit.push(card);
+    else units.set(key, [card]);
+  }
+  const legOrder = (card: RideSummary[]) => (card[0].leg === "return" ? 1 : 0);
+  const ranked = [...units.values()].map((cards) => {
+    const ranks = cards.map(fillRank);
+    cards.sort((a, b) => legOrder(a) - legOrder(b));
+    return { cards, rank: ranks.every((r) => r === 0) ? 0 : ranks.every((r) => r === 2) ? 2 : 1 };
+  });
+  return ranked
+    .sort((a, b) => a.rank - b.rank || a.cards[0][0].driver_name.localeCompare(b.cards[0][0].driver_name, "he"))
+    .flatMap((unit) => unit.cards);
 }

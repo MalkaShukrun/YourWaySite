@@ -190,6 +190,80 @@ describe("groupByRoute", () => {
   it("returns no cards for no results", () => {
     expect(groupByRoute([])).toEqual([]);
   });
+
+  // The two legs of a return trip stay side by side, the outbound first, and
+  // are placed as one (spec §6.1).
+  describe("a return trip's legs", () => {
+    const PAIR = "88888888-8888-4888-8888-888888888888";
+    const ROUTE4 = "44444444-4444-4444-8444-444444444447";
+    const out = (o: Parameters<typeof ride>[0] = {}) => ride({ route_id: ID.route, leg: "out", pair_id: PAIR, seats: 3, seats_left: 3, ...o });
+    const back = (o: Parameters<typeof ride>[0] = {}) =>
+      ride({ route_id: ID.route2, leg: "return", pair_id: PAIR, out_time: "17:30:00", seats: 3, seats_left: 3, ...o });
+    const order = (cards: ReturnType<typeof groupByRoute>) => cards.map((c) => c[0].route_id);
+
+    it("puts the outbound first even when only the return has passengers or is full, ahead of empty cards", () => {
+      const cards = groupByRoute([
+        ride({ route_id: ROUTE4, driver_name: "אסתר לוי", seats: 3, seats_left: 3 }),
+        back({ seats_left: 1 }),
+        out({ seats_left: 3 }),
+      ]);
+      expect(order(cards)).toEqual([ID.route, ID.route2, ROUTE4]);
+      expect(order(groupByRoute([back({ seats_left: 0 }), out({ seats_left: 2 })]))).toEqual([ID.route, ID.route2]);
+    });
+
+    it("counts a pair as full only when both legs are", () => {
+      // Both full: ahead of a partly booked card.
+      const full = groupByRoute([
+        ride({ route_id: ID.route3, driver_name: "אסתר לוי", seats: 3, seats_left: 1 }),
+        out({ seats_left: 0 }),
+        back({ seats_left: 0 }),
+      ]);
+      expect(order(full)).toEqual([ID.route, ID.route2, ID.route3]);
+
+      // One full, one empty: partly booked, so after a full card.
+      const partly = groupByRoute([
+        out({ seats_left: 0 }),
+        back({ seats_left: 3 }),
+        ride({ route_id: ID.route3, driver_name: "שרה כהן", seats: 3, seats_left: 0 }),
+      ]);
+      expect(order(partly)).toEqual([ID.route3, ID.route, ID.route2]);
+    });
+
+    it("keeps a pair with no passenger among the empty cards, by driver name, the outbound first", () => {
+      const cards = groupByRoute([
+        ride({ route_id: ID.route3, driver_name: "שרה כהן", seats: 3, seats_left: 3 }),
+        back(),
+        ride({ route_id: ROUTE4, driver_name: "אסתר לוי", seats: 3, seats_left: 3 }),
+        out(),
+      ]);
+      expect(order(cards)).toEqual([ROUTE4, ID.route, ID.route2, ID.route3]);
+    });
+
+    it("orders equally booked cards of one driver by date and time", () => {
+      // Search's order: by date, then time.
+      const later = groupByRoute([
+        ride({ route_id: ID.route3, ride_date: "2026-11-01", seats: 3, seats_left: 2 }),
+        out({ ride_date: "2026-11-02", seats_left: 2 }),
+        back({ ride_date: "2026-11-02" }),
+      ]);
+      expect(order(later)).toEqual([ID.route3, ID.route, ID.route2]);
+
+      const earlier = groupByRoute([
+        out({ ride_date: "2026-11-01", seats_left: 2 }),
+        back({ ride_date: "2026-11-01" }),
+        ride({ route_id: ID.route3, ride_date: "2026-11-02", seats: 3, seats_left: 2 }),
+      ]);
+      expect(order(earlier)).toEqual([ID.route, ID.route2, ID.route3]);
+    });
+
+    it("places a leg alone when its partner isn't in the results", () => {
+      const cards = groupByRoute([
+        ride({ route_id: ID.route3, driver_name: "אסתר לוי", seats: 3, seats_left: 3 }),
+        back({ seats_left: 2 }),
+      ]);
+      expect(order(cards)).toEqual([ID.route2, ID.route3]);
+    });
+  });
 });
 
 // Unplaced stops are listed by name but not drawn on the map (spec B3).

@@ -172,10 +172,15 @@ button { cursor: pointer; }
 .smart-search .recent-menu-title { display: flex; align-items: center; gap: 5px; margin: 3px 9px 5px; color: #66736C; font-size: 12px; font-weight: 600; }
 .recent-menu ul { list-style: none; margin: 0; padding: 0; }
 /* Each search in full: the places (wrapping when there are many), then its
-   date, departure times and ride type, each with its icon. */
-.recent-option { display: flex; align-items: flex-start; gap: 9px; padding: 8px 10px; border-radius: 9px; color: var(--ink); font-size: 15px; cursor: pointer; }
+   date, departure times and ride type, each with its icon. Its ✕ sits apart,
+   after a thin line, in a 40px square of its own, so a finger choosing the
+   search never lands on it. */
+.recent-row { display: flex; align-items: stretch; gap: 6px; border-radius: 9px; }
+.recent-row.active { background: #EEF3F6; }
+.recent-option { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 9px; padding: 8px 10px; border-radius: 9px; color: var(--ink); font-size: 15px; cursor: pointer; }
 .recent-option > .icon { flex: none; margin-top: 3px; color: #8A958F; }
-.recent-option.active { background: #EEF3F6; }
+.recent-forget { flex: none; align-self: center; width: 40px; height: 40px; margin-inline-end: 2px; padding-inline-start: 6px; display: grid; place-items: center; border: 0; border-inline-start: 1px solid #E3E9E5; border-radius: 9px; background: transparent; color: #7A8780; cursor: pointer; }
+.recent-forget:hover { color: #b65c50; background: #fbf1ef; }
 .recent-option-body { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .recent-option-route { line-height: 1.4; overflow-wrap: anywhere; }
 .recent-option-route strong { font-weight: 700; }
@@ -185,8 +190,6 @@ button { cursor: pointer; }
 .recent-option-details { display: flex; flex-wrap: wrap; gap: 3px 12px; color: #59665F; font-size: 13px; }
 .recent-detail { display: inline-flex; align-items: center; gap: 4px; }
 .recent-detail .icon { color: #8A958F; }
-.recent-menu-clear { display: inline-flex; align-items: center; gap: 5px; margin: 4px 4px 1px; padding: 4px 6px; border: 0; border-radius: 6px; background: transparent; color: #66736C; font-size: 13px; }
-.recent-menu-clear:hover, .recent-menu-clear:focus-visible { background: #F0F2F1; color: var(--ink); }
 /* A filter smart search filled: green text on a light green field, until
    she changes it herself. SearchPanel flashes it when it's filled. */
 .field.smart-filled .input-shell { border-color: #9BC46F; background: #F6FBEE; color: #3F7A2A; }
@@ -220,6 +223,11 @@ button { cursor: pointer; }
 .btn-secondary { color: var(--green); border-color: #dce4df; background: #fff; box-shadow: none; }
 .btn-secondary:hover { border-color: #9BBC9E; background: #F4FAF1; }
 .btn-ghost { color: #b65c50; background: transparent; padding-inline: 5px; }
+/* Every cancel / remove / delete button, and its "כן, …": shaped like "עריכה",
+   with red text (docs/CANCELLATION-SPEC.md §3). Its pop-up is further down
+   (.confirm-dialog). */
+.btn.btn-secondary.btn-cancel { color: #b65c50; }
+.btn.btn-secondary.btn-cancel:hover:not(:disabled) { border-color: #e3b8b1; background: #fbf1ef; }
 .results-head { display: flex; align-items: flex-end; justify-content: space-between; margin: 31px 0 17px; }
 .results-head h2, .panel-title > div > h2 { margin: 0; font-size: 19px; color: var(--ink); }
 .results-head > div > span, .panel-title > div > span { color: #59665F; font-size: 16px; }
@@ -282,7 +290,6 @@ button { cursor: pointer; }
 /* The ride's summary is gray; its passengers and stops below are on white. */
 .today-header { display: flex; align-items: center; justify-content: space-between; padding: 22px 25px; background: #f3f5f4; border-bottom: 1px solid var(--line); }
 .today-status-actions { display: flex; align-items: center; gap: 13px; }
-.today-status-actions .btn-ghost { min-height: 34px; font-size: 16px; }
 .today-route { display: flex; align-items: center; gap: 16px; }
 .today-time { flex: 0 0 auto; color: var(--ink); font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .ride-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
@@ -392,9 +399,6 @@ input[type="time"] { direction: ltr; }
 .route-return p.route-partner { margin: 0 0 10px; }
 .route-return .route-pair-actions > .btn { flex: 1 1 200px; background: #fff; }
 .route-remove { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
-.route-remove > .btn-ghost { min-height: 32px; font-size: 15px; font-weight: 600; }
-.route-remove .archive-warning { flex-basis: 100%; margin: 0; font-size: 15px; }
-.route-remove .check-row { flex-basis: 100%; }
 .back-link { border: 0; background: transparent; color: var(--green); display: inline-flex; align-items: center; gap: 7px; font-size: 16px; font-weight: 700; padding: 0; margin-bottom: 20px; }
 .back-link .icon { transform: rotate(180deg); }
 .detail-layout { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(290px, .75fr); gap: 20px; align-items: start; }
@@ -526,7 +530,6 @@ fieldset.editor-section { min-width: 0; margin: 0; border-top: 0; border-inline:
 .activity-route strong .trip-type.leg { margin-right: 8px; padding: 1px 8px; font-size: 14px; vertical-align: middle; }
 .route-card-body p.route-partner { color: var(--green); font-weight: 700; }
 .route-pair-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.route-pair-actions .confirm-inline { flex-wrap: wrap; }
 .link-route-panel { flex-basis: 100%; display: flex; flex-direction: column; gap: 9px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #F8FAF9; }
 .link-route-panel > p { margin: 0; color: #48554F; font-size: 16px; }
 .link-route-options { display: flex; flex-direction: column; gap: 6px; }
@@ -537,7 +540,6 @@ fieldset.editor-section { min-width: 0; margin: 0; border-top: 0; border-inline:
 .check-row { display: flex; align-items: center; gap: 8px; color: #48554F; font-size: 16px; cursor: pointer; }
 .check-row input { width: 18px; height: 18px; flex: 0 0 auto; accent-color: var(--green); }
 .welcome p.editor-leg-note { margin: 8px 2px 0; font-size: 15px; }
-.cancel-date-confirm { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .return-switch { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; color: var(--green-dark); cursor: pointer; }
 .return-switch input { appearance: none; width: 42px; height: 24px; flex: 0 0 auto; border-radius: 999px; background: #CBD3CE; position: relative; cursor: pointer; transition: background .15s; }
 .return-switch input::after { content: ""; position: absolute; top: 3px; right: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: right .15s; }
@@ -646,6 +648,17 @@ fieldset.editor-section { min-width: 0; margin: 0; border-top: 0; border-inline:
 .modal-card .form-grid { padding-bottom: 18px; }
 /* A modal form's error (ModalForm): space before its button, as above it. */
 .modal-card > p.form-alert { margin: 0 0 18px; }
+/* The cancel / remove / delete pop-up (ConfirmAction, docs/CANCELLATION-SPEC.md §4):
+   the question, the item it acts on, what follows, then "כן, …" and "חזרה". */
+.confirm-dialog-icon { color: #b65c50; background: #fbeeeb; }
+.confirm-item { display: flex; flex-direction: column; gap: 3px; margin-top: 14px; padding: 12px 14px; border: 1px solid #E6ECE8; border-radius: 12px; background: #F6F9F7; }
+.confirm-item strong { color: var(--ink); font-size: 17px; }
+.confirm-item span { color: #59665F; font-size: 15px; }
+.modal-card p.confirm-note { margin: 12px 0 0; color: #59665F; font-size: 16px; }
+.confirm-dialog > p.confirm-warning { margin: 14px 0 0; font-size: 15px; }
+.confirm-dialog > .check-row { margin-top: 14px; }
+.confirm-dialog-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 22px; }
+.confirm-dialog-buttons .btn { min-height: 44px; white-space: normal; }
 .optional-car { display: flex; align-items: center; gap: 11px; background: #F3F5F4; padding: 13px; border-radius: 11px; margin-bottom: 18px; color: var(--green); }
 .onboarding-card .form-grid .field:last-child, .profile-panel .form-grid .field:last-child { grid-column: 1 / -1; }
 .optional-car > div { flex: 1; display: flex; flex-direction: column; }
@@ -769,7 +782,7 @@ fieldset.editor-section { min-width: 0; margin: 0; border-top: 0; border-inline:
   .today-time { font-size: 21px; }
   .today-status-actions { margin-inline-start: auto; gap: 4px; }
   .today-status-actions:empty { display: none; }
-  .today-status-actions .btn-ghost { min-height: 28px; padding: 0; font-size: 15px; }
+  .today-status-actions .btn-cancel { white-space: normal; }
   .daily-route-preview { margin: 14px; grid-template-columns: 1fr; }
   .daily-map .large-map { height: 230px; min-height: 0; }
   .routes-grid { grid-template-columns: 1fr; }

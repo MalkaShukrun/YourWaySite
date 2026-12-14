@@ -71,6 +71,12 @@ export function formatTime(time: string | null) {
   return time ? time.slice(0, 5) : "";
 }
 
+// When a ride runs and leaves, as the cancel pop-ups name it under the route:
+// "יום ג׳, 15 בדצמבר · יציאה ב־07:15" (`when` is its date or schedule).
+export function whenAndDeparture(when: string, time: string) {
+  return `${when} · יציאה ב־${formatTime(time)}`;
+}
+
 // Minutes from midnight as "HH:MM": 435 → "07:15".
 export function clockOf(minutes: number) {
   return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;

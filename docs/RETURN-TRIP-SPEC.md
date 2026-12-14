@@ -135,18 +135,18 @@ The editor keeps sections 1–4 for the outbound (מסלול, מתי, מקומו
 
 ### 5.6 Unlinking
 
-- **“ביטול הקישור”**, with “לבטל את הקישור בין ההלוך לחזור? שתי הנסיעות יישארו מפורסמות, כל אחת בנפרד.” Nothing else changes; existing bookings on both stay.
+- **“ביטול הקישור”**, with the pop-up “לבטל את הקישור בין ההלוך לחזור?”, naming both legs, and “שתי הנסיעות יישארו מפורסמות, כל אחת בנפרד.” (docs/CANCELLATION-SPEC.md #7). Nothing else changes; existing bookings on both stay.
 
 ### 5.7 Removing a leg (“הסרת המסלול”)
 
-- On a paired card the confirmation adds a choice: **“להסיר גם את נסיעת החזור”** (or “ההלוך”), **checked by default** (**[Q6]**). Not offered when the partner can't be removed (a one-time ride that already departed, F2).
+- On a paired card the confirmation pop-up (docs/CANCELLATION-SPEC.md #6) adds a choice: **“להסיר גם את נסיעת החזור”** (or “ההלוך”), **unchecked** (**[Q6]**, changed 14 Dec 2026). Not offered when the partner can't be removed (a one-time ride that already departed, F2).
 - Checked: both routes are removed, each by today's rules (upcoming bookings cancelled, one email per passenger listing all her cancelled dates — F1).
 - Unchecked: only that leg is removed; the other becomes standalone (§3.2).
 
 ### 5.8 Weekly dashboard (`/dashboard`)
 
 - Each leg stays its own ride card. Paired cards get the “הלוך”/“חזור” tag.
-- **Cancel a date** (“ביטול הנסיעה לתאריך זה בלבד”) on a leg whose partner runs that same date, isn't cancelled and hasn't departed: the confirmation adds **“לבטל גם את נסיעת החזור באותו יום”**, **checked by default** (**[Q6]**). Each cancelled leg follows D2 (passengers marked, emails, never charged).
+- **Cancel a date** (“ביטול הנסיעה לתאריך זה בלבד”) on a leg whose partner runs that same date, isn't cancelled and hasn't departed: the confirmation pop-up (docs/CANCELLATION-SPEC.md #4) adds **“לבטל גם את נסיעת החזור באותו יום”**, **unchecked** (**[Q6]**, changed 14 Dec 2026). Each cancelled leg follows D2 (passengers marked, emails, never charged).
 - Adding a passenger by hand stays per leg (**[Q9]**).
 - The daily passenger email (D7) is unchanged: each leg is listed as its own ride.
 
@@ -155,7 +155,8 @@ The editor keeps sections 1–4 for the outbound (מסלול, מתי, מקומו
 ### 6.1 Search (`/`)
 
 - No change to what's found or how it's filtered: each leg is found by its own direction, as two separate cards.
-- A card of a paired route adds one line: **“יש גם נסיעת חזור ב־17:30”** (on an outbound card) or **“יש גם נסיעת הלוך ב־07:15”** (on a return card), when the partner is available (runs, not cancelled, not departed, group visible) on at least one of the card's dates. The link is the card's usual “לפרטים והרשמה”.
+- A card of a paired route adds one line: **“נסיעת חזור ב־17:30”** (on an outbound card) or **“נסיעת הלוך ב־07:15”** (on a return card), when the partner is available (runs, not cancelled, not departed, group visible) on at least one of the card's dates. The link is the card's usual “לפרטים והרשמה”.
+- When both legs are in the results, their cards stay side by side, the outbound always first and the return right after it, whichever has passengers. The pair is placed as one among the cards: full when both legs are full, empty when neither has a passenger, partly booked otherwise; pairs and cards placed alike go by the driver's name, then date and time. `search_rides` returns each route's `pair_id` for this (0056).
 
 ### 6.2 Ride page (`/ride/[id]?date=`) — booking both
 
@@ -178,7 +179,7 @@ When the ride has a partner that's available on at least one of the dates shown,
 ### 6.3 My rides (`/my-rides`)
 
 - Each booking stays its own row (one per leg per date), with the “הלוך”/“חזור” tag when the route is paired.
-- **Cancelling** a booking whose same-date partner booking she also holds: the confirmation offers **“ביטול ההלוך בלבד”** and **“ביטול הלוך וחזור”**. Each cancelled booking follows E1 (emails to her and to the driver, seat-alert trigger). If only the first goes through, my rides reloads with “ההרשמה לנסיעה אחת בוטלה, אבל ההרשמה לנסיעה השנייה לא בוטלה: …” and the reason; the remaining booking stays in the list.
+- **Cancelling** a booking whose same-date partner booking she also holds: the confirmation pop-up (docs/CANCELLATION-SPEC.md #1) adds **“לבטל גם את ההרשמה לנסיעת החזור באותו יום”** (or “ההלוך”), **unchecked**: only the leg she pressed is cancelled unless she checks it. Each cancelled booking follows E1 (emails to her and to the driver, seat-alert trigger). If only the first goes through, my rides reloads with “ההרשמה לנסיעה אחת בוטלה, אבל ההרשמה לנסיעה השנייה לא בוטלה: …” and the reason; the remaining booking stays in the list.
 - Driver cancelled one leg only: that row shows “הנהגת ביטלה את הנסיעה” as today; the other leg's row is unaffected and she may cancel it herself.
 
 ### 6.4 Payments, emails, alerts
@@ -258,7 +259,7 @@ When the ride has a partner that's available on at least one of the dates shown,
 | **Q3** ✅ | Must the return leave **later the same day**? | **Decided: yes.** Overnight returns stay two standalone routes. |
 | **Q4** ✅ | Seats and price of the return: separate fields, or always the outbound's? | **Separate, prefilled** from the outbound. |
 | **Q5** ✅ | Booking both: per date **both-or-neither**, or book what's possible? | **Decided: book what's possible**, with a summary of what will be booked before she submits (§6.2). |
-| **Q6** ✅ | Removing a leg / cancelling a date: also the partner by default? | **Offer it, checked by default** — a passenger booked both is stuck otherwise. |
+| **Q6** ✅ | Removing a leg / cancelling a date: also the partner by default? | **Offer it, unchecked** (changed 14 Dec 2026; first decided checked by default, since a passenger booked on both would otherwise be left with one). Checked, one quick confirmation also cancelled the other leg; now the driver adds it herself, as the passenger does (docs/CANCELLATION-SPEC.md decision 6). |
 | **Q7** ✅ | Existing routes: auto-link obvious pairs in the migration, and a “link existing route” action for the rest? | **Decided: yes to both**, after a review of the dry-run list. |
 | **Q8** ✅ | Defaults: return switch off for a new ride? Return time empty or suggested? | **Off; time empty** (no guess). |
 | **Q9** ✅ | Driver adding a guest: offer “also on the return”? | **Not now**; per leg as today. |

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./support/fixtures";
-import { choose, israelDate, optionsOf, toast } from "./support/ui";
+import { choose, confirmDialog, israelDate, optionsOf, toast } from "./support/ui";
 
 // A passenger's rides (spec E1–E3, G1, §6) and payments (G2, §2 Charges).
 
@@ -8,7 +8,7 @@ const rows = (page: Page) => page.locator(".activity-row");
 const amount = (text: string) => Number(text.replace(/[₪,]/g, ""));
 
 test.describe("my rides", () => {
-  test("cancels an upcoming ride in one click, freeing the seat (spec E1)", async ({ page, seed, signIn }) => {
+  test("cancels an upcoming ride after asking, freeing the seat (spec E1)", async ({ page, seed, signIn }) => {
     const driver = await seed.user("Driver");
     const date = israelDate(3);
     const route = await seed.route(driver, { date, seats: 1 });
@@ -19,7 +19,19 @@ test.describe("my rides", () => {
     await page.goto("/my-rides");
     await expect(rows(page)).toHaveCount(1);
     await expect(rows(page).first()).toContainText(driver.phone!);
-    await rows(page).first().getByRole("button", { name: "ביטול" }).click();
+    const cancel = rows(page).first().getByRole("button", { name: "ביטול ההרשמה" });
+    const dialog = confirmDialog(page, "לבטל את ההרשמה?");
+    // "חזרה" changes nothing.
+    await cancel.click();
+    await dialog.getByRole("button", { name: "חזרה" }).click();
+    await expect(cancel).toBeFocused();
+    expect(await seed.seatsLeft(passenger, route, date)).toBe(0);
+
+    // The pop-up names the ride: its route, date and time.
+    await cancel.click();
+    await expect(dialog).toContainText("יציאה ב־");
+    await expect(dialog).toContainText("המקום שלך יתפנה לנוסעות אחרות.");
+    await dialog.getByRole("button", { name: "כן, לבטל" }).click();
 
     await expect(page).toHaveURL(/\/my-rides\?cancelled=1$/);
     await expect(toast(page, "ההרשמה בוטלה")).toBeVisible();
@@ -39,7 +51,7 @@ test.describe("my rides", () => {
     await page.getByRole("link", { name: "היסטוריה" }).click();
     await expect(page).toHaveURL(/tab=history/);
     await expect(rows(page)).toHaveCount(1);
-    await expect(page.getByRole("button", { name: "ביטול" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "ביטול ההרשמה" })).toHaveCount(0);
   });
 
   test("lists history newest first", async ({ page, seed, signIn }) => {
@@ -70,7 +82,7 @@ test.describe("my rides", () => {
     await page.goto("/my-rides");
     const row = rows(page).first();
     await expect(row.locator(".status-pill")).toHaveText("הנהגת ביטלה את הנסיעה");
-    await expect(row.getByRole("button", { name: "ביטול" })).toHaveCount(0);
+    await expect(row.getByRole("button", { name: "ביטול ההרשמה" })).toHaveCount(0);
     // Her driver's contact details stay visible (spec D2 rules, §5).
     await expect(row).toContainText(driver.phone!);
   });

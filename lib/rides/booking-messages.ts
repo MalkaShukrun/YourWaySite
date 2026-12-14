@@ -19,7 +19,7 @@ export function bookingErrorCode(error: { message: string }) {
 }
 
 // The notice on "הנסיעות שלי" after a cancellation (`?cancelled=`). "partial":
-// of a "ביטול הלוך וחזור", the first booking was cancelled and the second wasn't,
+// of cancelling both legs of a return trip, the first booking was cancelled and the second wasn't,
 // for `reason` (a code). The page shows it, since the cancelled row — and
 // anything shown inside it — is gone once the list reloads (spec §6.3).
 export function cancelNotice(cancelled: unknown, reason: unknown) {

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { SUPPORT_EMAIL } from "@/lib/site/support";
 import { expect, test } from "./support/fixtures";
+import { confirmDialog, toast } from "./support/ui";
 
 // Sign-in with a personal code (spec A6, H4).
 
@@ -37,6 +38,14 @@ test("an admin adds an address and she signs in with her code, again and again",
       await expect(visitor.getByRole("dialog")).toBeVisible();
       await context.close();
     }
+
+    // "הסרת הכתובת" asks first, naming the address, then takes it off the list.
+    await page.getByRole("button", { name: `הסרת הכתובת ${email}` }).click();
+    const dialog = confirmDialog(page, "להסיר את הכתובת?");
+    await expect(dialog).toContainText(email);
+    await dialog.getByRole("button", { name: "כן, להסיר" }).click();
+    await expect(toast(page, "הכתובת הוסרה")).toBeVisible();
+    await expect(page.getByText(email, { exact: true })).toHaveCount(0);
   } finally {
     await seed.service.from("otp_emails").delete().eq("email", email);
     const { data } = await seed.service.from("profiles").select("id").eq("email", email).maybeSingle();

@@ -13,7 +13,7 @@ export function matchingStopId(partnerStops: Stop[], kind: Stop["kind"], label: 
 }
 
 // Her booking on the other leg of the same pair, on the same date, still
-// active and not cancelled by the driver — the one "ביטול הלוך וחזור" also
+// active and not cancelled by the driver — the one cancelling a booking also
 // cancels (§6.3).
 export function partnerBooking(booking: MyBooking, bookings: MyBooking[]) {
   if (!booking.pair_id) return undefined;

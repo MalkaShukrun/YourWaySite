@@ -19,7 +19,7 @@ import { iconProps } from "@/components/ui/icon";
 export const metadata: Metadata = { title: "ההתראות שלי" };
 
 // "ההתראות שלי" (spec C11), in the passenger menu: her ride alerts that
-// haven't expired, each with "עריכה" and "ביטול". The email's "הסרת ההתראה" link opens it
+// haven't expired, each with "עריכה" and "ביטול ההתראה". The email's "הסרת ההתראה" link opens it
 // with ?alert=<id>: that alert is highlighted, and she decides whether to cancel it.
 // Below them, her email settings: the emails about her rides (A7) and the driver's daily email (D7).
 export default function AlertsPage({ searchParams }: PageProps<"/alerts">) {
@@ -67,15 +67,15 @@ async function MyAlerts({ searchParams }: Pick<PageProps<"/alerts">, "searchPara
             const { origin, destination } = describePlaces({ origins: alert.origins, destinations: alert.destinations }, places);
             const details = [alertDates(alert), alertTimes(alert)].filter(Boolean);
             const highlighted = alert.id === highlight;
+            const route = <bdi dir="rtl">{fullPlaces(origin, "מקום שאינו זמין")} ← {fullPlaces(destination, "מקום שאינו זמין")}</bdi>;
+            const when = details.length ? details.join(" · ") : "כל תאריך וכל שעה";
             return (
               <div key={alert.id} className={`activity-row alert-row ${highlighted ? "row-highlighted" : ""}`}>
                 <div className="activity-route">
                   <BellRing {...iconProps} size={20} />
                   <div>
-                    <strong>
-                      <bdi dir="rtl">{fullPlaces(origin, "מקום שאינו זמין")} ← {fullPlaces(destination, "מקום שאינו זמין")}</bdi>
-                    </strong>
-                    <span>{details.length ? details.join(" · ") : "כל תאריך וכל שעה"}</span>
+                    <strong>{route}</strong>
+                    <span>{when}</span>
                   </div>
                 </div>
                 <div className="activity-stops">
@@ -83,7 +83,7 @@ async function MyAlerts({ searchParams }: Pick<PageProps<"/alerts">, "searchPara
                 </div>
                 <div className="row-actions">
                   <EditAlertButton alert={alert} groups={groups} today={today} />
-                  <CancelAlertButton alertId={alert.id} highlighted={highlighted} />
+                  <CancelAlertButton alertId={alert.id} item={{ title: route, details: when }} highlighted={highlighted} />
                 </div>
               </div>
             );

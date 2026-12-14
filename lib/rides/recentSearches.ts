@@ -45,6 +45,14 @@ export function hasAnyFilter(s: RecentSearch) {
   return Boolean(s.origins.length || s.destinations.length || s.date || s.from || s.to || s.kind);
 }
 
+// A list as a Postgres array literal, each value quoted, for a filter on an
+// array column (the ✕ beside a recent search). supabase-js would join an
+// array's values unquoted, so a quote, comma or brace in a place's name would
+// break the filter.
+export function pgTextArray(values: string[]) {
+  return `{${values.map((v) => `"${v.replace(/["\\]/g, "\\$&")}"`).join(",")}}`;
+}
+
 // The list after she runs a search: it first, the same filters moved up
 // rather than repeated, none whose date has passed, the 4 latest. The
 // database keeps the same rules (record_search); this shows them at once.

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createWorld, daysFromToday, DENIED, type User, type World } from "./support/world";
+import { pgTextArray } from "@/lib/rides/recentSearches";
 
 // Recent searches (search_history, record_search — 0050): kept when she runs
 // a search, her 4 latest, none with a past date, her own only.
@@ -89,6 +90,40 @@ describe("the table's rules", () => {
     expect(await mine(other)).toHaveLength(1);
     await me.db.from("search_history").delete().eq("user_id", me.id);
     expect(await mine(me)).toEqual([]);
+  });
+
+  // The ✕ beside one search (forgetRecentSearch in the passenger actions, the
+  // same query): that search only, matched by its filters, its places as a set
+  // and quoted, and an unset filter as null.
+  it("deletes one search by its filters, whatever order its places come in, and whatever their names hold", async () => {
+    const me = await w.user("Passenger");
+    const odd = 'city:בית"ר, {עילית}';
+    await record(me, { origins: ["city:א", "city:ב"], from: "07:00" });
+    await record(me, { origins: ["city:א", "city:ב"] });
+    await record(me, { origins: ["city:א"], from: "07:00" });
+    await record(me, { origins: [odd] });
+    const forget = (s: { origins: string[]; from?: string }) => {
+      const origins = pgTextArray(s.origins);
+      const query = me.db
+        .from("search_history")
+        .delete()
+        .eq("user_id", me.id)
+        .contains("origins", origins)
+        .containedBy("origins", origins)
+        .contains("destinations", pgTextArray([]))
+        .containedBy("destinations", pgTextArray([]))
+        .is("ride_date", null)
+        .is("depart_to", null)
+        .is("kind", null);
+      return s.from ? query.eq("depart_from", s.from) : query.is("depart_from", null);
+    };
+
+    expect((await forget({ origins: ["city:ב", "city:א"], from: "07:00" })).error).toBeNull();
+    expect((await forget({ origins: [odd] })).error).toBeNull();
+    expect((await mine(me)).map((r) => [r.origins, r.depart_from])).toEqual([
+      [["city:א"], "07:00:00"],
+      [["city:א", "city:ב"], null],
+    ]);
   });
 
   it("can't be written directly, only through record_search", async () => {

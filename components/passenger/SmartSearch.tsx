@@ -36,8 +36,8 @@ export function SmartSearch({
   onPick: (role: Ambiguity["role"], choice: PlaceChoice) => void;
   onClear: () => void;
   // Her recent searches, offered under the box whenever it's focused; a
-  // pick fills the filters with it.
-  recent?: { searches: RecentSearchView[]; onPick: (search: RecentSearch) => void; onClear: () => void };
+  // pick fills the filters with it, and the ✕ beside one deletes it.
+  recent?: { searches: RecentSearchView[]; onPick: (search: RecentSearch) => void; onForget: (search: RecentSearch) => void };
 }) {
   const [text, setText] = useState("");
   const [ambiguous, setAmbiguous] = useState<Ambiguity[]>([]);
@@ -95,8 +95,9 @@ export function SmartSearch({
 
   // ─── Recent searches: a dropdown on every focus of the box ────────────────
   // Empty or with a sentence in it. Opens on focus (or a click, or ↓, after
-  // typing, a pick or Esc closed it); ↑ ↓ move, Enter picks, Esc closes;
-  // typing or focus leaving closes it. Hidden otherwise.
+  // typing, a pick or Esc closed it); ↑ ↓ move, Enter picks, Delete deletes
+  // the marked one (as its ✕ does), Esc closes; typing or focus leaving
+  // closes it. Hidden otherwise.
   const inputRef = useRef<HTMLInputElement>(null);
   const fieldRef = useRef<HTMLDivElement>(null);
   const searches = recent?.searches ?? [];
@@ -116,6 +117,17 @@ export function SmartSearch({
     recent?.onPick(view.search);
   }
 
+  // One search leaves the list. The mark stays on the search it was on (one
+  // row up, when a row above it went); on the deleted one, it moves to the row
+  // that takes its place (the one before, when it was the last). The list
+  // closes by itself when none is left.
+  function forgetRecent(index: number) {
+    const view = searches[index];
+    if (!view) return;
+    recent?.onForget(view.search);
+    setActive((i) => (i < index ? i : i > index ? i - 1 : Math.min(i, searches.length - 2)));
+  }
+
   function keyDown(e: KeyboardEvent<HTMLInputElement>) {
     if (e.nativeEvent.isComposing) return;
     const count = searches.length;
@@ -132,6 +144,13 @@ export function SmartSearch({
     if (e.key === "Escape" && menuShown) {
       e.preventDefault();
       setMenuOpen(false);
+      return;
+    }
+    // Delete on a marked search deletes it; with none marked, Delete edits
+    // the text as usual.
+    if (e.key === "Delete" && menuShown && searches[active]) {
+      e.preventDefault();
+      forgetRecent(active);
       return;
     }
     // Not a form of its own: it sits inside the filters' form, so Enter is
@@ -199,11 +218,7 @@ export function SmartSearch({
             active={active}
             onPick={pickRecent}
             onActive={setActive}
-            onClear={() => {
-              recent?.onClear();
-              // The list (and its button) is gone: back to the box.
-              inputRef.current?.focus();
-            }}
+            onForget={forgetRecent}
           />
         )}
       </div>

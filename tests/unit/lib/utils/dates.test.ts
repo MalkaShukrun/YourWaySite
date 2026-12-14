@@ -14,6 +14,7 @@ import {
   recentMonths,
   rideWeekOf,
   weekdaysOf,
+  whenAndDeparture,
 } from "@/lib/utils/dates";
 
 // All times are Israel time (spec §2 "Rides and dates"), whatever the server's clock zone.
@@ -71,6 +72,10 @@ describe("ride date labels", () => {
     expect(formatTime("07:15:00")).toBe("07:15");
     expect(formatTime("23:59")).toBe("23:59");
     expect(formatTime(null)).toBe("");
+  });
+
+  it("puts when a ride runs and its departure on one line, as the cancel pop-ups show it", () => {
+    expect(whenAndDeparture("יום ג׳, 15 בדצמבר", "07:15:00")).toBe("יום ג׳, 15 בדצמבר · יציאה ב־07:15");
   });
 
   it("writes minutes from midnight as a time", () => {

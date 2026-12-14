@@ -32,6 +32,7 @@ export function ride(overrides: Partial<RideSummary> = {}): RideSummary {
     price: 15,
     notes: null,
     leg: null,
+    pair_id: null,
     partner_time: null,
     ...overrides,
   };

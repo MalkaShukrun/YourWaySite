@@ -247,7 +247,9 @@ describe("passengers see the partner (§6.1, §6.2)", () => {
     expect(await getRide(out, date)).toMatchObject({ partner_seats_left: 0, partner_my_booking_id: null });
 
     const results = check(await passenger.db.rpc("search_rides", { p_group_id: there, p_date: date })) as Ride[];
-    expect(results.find((r) => r.route_id === out)).toMatchObject({ leg: "out", partner_time: "17:30:00" });
+    const pairId = (await routeRow(out)).pair_id;
+    expect(pairId).toBeTruthy();
+    expect(results.find((r) => r.route_id === out)).toMatchObject({ leg: "out", pair_id: pairId, partner_time: "17:30:00" });
 
     // The driver cancels the return for that date: no longer offered with it.
     check(await driver.db.from("ride_exceptions").upsert({ route_id: ret, ride_date: date, cancelled: true }));
@@ -259,6 +261,8 @@ describe("passengers see the partner (§6.1, §6.2)", () => {
   it("a standalone route has no partner", async () => {
     const solo = await w.route(driver, { groupId: there, kind: "recurring" });
     expect(await getRide(solo.id, rideDay(1))).toMatchObject({ leg: null, partner_route_id: null, partner_available: null });
+    const results = check(await passenger.db.rpc("search_rides", { p_group_id: there, p_date: rideDay(1) })) as Ride[];
+    expect(results.find((r) => r.route_id === solo.id)).toMatchObject({ leg: null, pair_id: null, partner_time: null });
   });
 
   it("my_bookings and driver_rides carry the leg and the pair", async () => {

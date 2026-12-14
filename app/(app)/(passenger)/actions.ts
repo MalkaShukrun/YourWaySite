@@ -9,7 +9,7 @@ import { messageForCode } from "@/lib/utils/action-errors";
 import { formatShortRideDate } from "@/lib/utils/dates";
 import { TIME_PATTERN } from "@/lib/validation/patterns";
 import { placePicksFrom } from "@/lib/rides/search";
-import { asRecentSearch } from "@/lib/rides/recentSearches";
+import { asRecentSearch, pgTextArray } from "@/lib/rides/recentSearches";
 import { BOOKING_ERRORS, bookingErrorCode } from "@/lib/rides/booking-messages";
 import { legLabel } from "@/lib/driver/pairs";
 
@@ -86,7 +86,7 @@ export async function bookRide(input: z.infer<typeof bookingSchema>) {
 // notice is shown by the page: the cancelled ride's row, and anything in it,
 // is gone once the list reloads.
 // With `partnerBookingId`, her booking on the other leg of the same return trip
-// that day goes too ("ביטול הלוך וחזור", docs/RETURN-TRIP-SPEC.md §6.3) — each
+// that day goes too (the confirmation's "לבטל גם את ההרשמה…" checkbox, docs/RETURN-TRIP-SPEC.md §6.3) — each
 // cancelled on its own, as two cancellations. When only the first goes, the page
 // says why the second didn't (`?cancelled=partial&reason=CODE`): the row she
 // clicked is gone by then, and a message shown inside it would go with it.
@@ -214,7 +214,7 @@ export async function updateRideAlert(alertId: string, input: z.infer<typeof ale
   return {};
 }
 
-// "ביטול" on one of her alerts in "ההתראות שלי" (/alerts). Her own only (the table's rules).
+// "ביטול ההתראה" on one of her alerts in "ההתראות שלי" (/alerts). Her own only (the table's rules).
 export async function cancelRideAlert(alertId: string) {
   await requireUser();
   if (!z.uuid().safeParse(alertId).success) return { error: "ההתראה לא נמצאה." };
@@ -226,9 +226,29 @@ export async function cancelRideAlert(alertId: string) {
   redirect("/alerts?cancelled=1");
 }
 
-// "ניקוי החיפושים האחרונים": all of hers.
-export async function clearRecentSearches() {
+// The ✕ beside one of her recent searches: deletes that search only, the row
+// with exactly these filters (her own only: the table's rules). The places
+// match as sets, since record_search keeps them in the database's own order,
+// and are quoted (pgTextArray). Like saving, a failure says nothing: the list
+// has dropped it already.
+export async function forgetRecentSearch(input: z.infer<typeof recentSearchSchema>) {
   const user = await requireUser();
+  const parsed = recentSearchSchema.safeParse(input);
+  if (!parsed.success) return;
+  const s = asRecentSearch(parsed.data);
+  const [origins, destinations] = [pgTextArray(s.origins), pgTextArray(s.destinations)];
   const supabase = await createClient();
-  await supabase.from("search_history").delete().eq("user_id", user.id);
+  let query = supabase
+    .from("search_history")
+    .delete()
+    .eq("user_id", user.id)
+    .contains("origins", origins)
+    .containedBy("origins", origins)
+    .contains("destinations", destinations)
+    .containedBy("destinations", destinations);
+  query = s.date ? query.eq("ride_date", s.date) : query.is("ride_date", null);
+  query = s.from ? query.eq("depart_from", s.from) : query.is("depart_from", null);
+  query = s.to ? query.eq("depart_to", s.to) : query.is("depart_to", null);
+  query = s.kind ? query.eq("kind", s.kind) : query.is("kind", null);
+  await query;
 }

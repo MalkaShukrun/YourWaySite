@@ -1,5 +1,5 @@
 import { Mail, Phone } from "lucide-react";
-import { formatTime } from "@/lib/utils/dates";
+import { formatRideDate, formatTime, whenAndDeparture } from "@/lib/utils/dates";
 import { isPlaced, type Stop } from "@/lib/rides/types";
 import type { DriverPassenger, DriverRide } from "@/lib/driver/types";
 import { avatarColorFor, initialsOf, routeKindLabel, seatsLeftText } from "@/lib/utils/format";
@@ -15,7 +15,19 @@ import { StopLegend } from "@/components/ui/StopLegend";
 // One ride on the driver's dashboard for the chosen date: its passengers, a
 // cancellation for that date, and the day's stops. A ride that
 // has `departed` can't be cancelled. Collapsed unless `open`.
-export function DriverRideCard({ ride, date, departed = false, open = false }: { ride: DriverRide & { passengers: DriverPassenger[]; stops: Stop[] }; date: string; departed?: boolean; open?: boolean }) {
+export function DriverRideCard({
+  ride,
+  date,
+  departed = false,
+  open = false,
+  partnerBooked = 0,
+}: {
+  ride: DriverRide & { passengers: DriverPassenger[]; stops: Stop[] };
+  date: string;
+  departed?: boolean;
+  open?: boolean;
+  partnerBooked?: number; // its other leg's passengers that day
+}) {
   const bookedStopIds = ride.passengers.flatMap((p) => [p.pickup_stop_id, p.dropoff_stop_id]);
   const pickups = stopsInOrder(ride.passengers, (p) => ({ id: p.pickup_stop_id, label: p.pickup_label, position: p.pickup_position }));
   const dropoffs = stopsInOrder(ride.passengers, (p) => ({ id: p.dropoff_stop_id, label: p.dropoff_label, position: p.dropoff_position }));
@@ -24,6 +36,9 @@ export function DriverRideCard({ ride, date, departed = false, open = false }: {
   const hasMap = ride.stops.some(isPlaced);
   const seatsLeft = ride.seats - ride.booked;
   const canAdd = !ride.cancelled && seatsLeft > 0;
+  // The ride as the cancel pop-ups name it (docs/CANCELLATION-SPEC.md #4, #5).
+  const rideName = <GroupName origin={ride.origin} destination={ride.destination} />;
+  const rideWhen = whenAndDeparture(formatRideDate(date), ride.out_time);
 
   return (
     <CollapsibleRideCard
@@ -50,9 +65,11 @@ export function DriverRideCard({ ride, date, departed = false, open = false }: {
                 <CancelForDateButton
                   routeId={ride.route_id}
                   date={date}
+                  item={{ title: rideName, details: rideWhen }}
+                  booked={ride.passengers.length}
                   // The other leg of a return trip, when it runs that day and can still be cancelled (spec §5.8).
                   partner={ride.leg && ride.partner_route_id && ride.partner_cancellable
-                    ? { routeId: ride.partner_route_id, label: `נסיעת ה${otherLegLabel(ride.leg)}` }
+                    ? { routeId: ride.partner_route_id, label: `נסיעת ה${otherLegLabel(ride.leg)}`, booked: partnerBooked }
                     : undefined}
                 />
               )}
@@ -92,7 +109,9 @@ export function DriverRideCard({ ride, date, departed = false, open = false }: {
                     <Mail {...iconProps} size={18} /><span dir="ltr">{p.passenger_email}</span>
                   </a>
                 )}
-                {p.added_by_driver && <RemovePassengerButton bookingId={p.booking_id} name={p.passenger_name} />}
+                {p.added_by_driver && (
+                  <RemovePassengerButton bookingId={p.booking_id} name={p.passenger_name} ride={<>{rideName} · {rideWhen}</>} />
+                )}
               </div>
             </div>
           ))

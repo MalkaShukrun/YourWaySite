@@ -54,6 +54,10 @@ export async function openEmailForm(page: Page, save: (page: Page) => Locator) {
 // The app's toast, by its text.
 export const toast = (page: Page, text: string | RegExp) => page.locator(".toast").filter({ hasText: text });
 
+// The pop-up every cancel / remove / delete button opens, by its question
+// (docs/CANCELLATION-SPEC.md §4). It sits over the page, not in the row.
+export const confirmDialog = (page: Page, question: string) => page.getByRole("alertdialog", { name: question });
+
 // Next can keep the other mode's layout mounted (hidden), so use the visible menu.
 export const sideNav = (page: Page) => page.locator(".side-nav").filter({ visible: true });
 export const bottomNav = (page: Page) => page.locator(".bottom-nav").filter({ visible: true });

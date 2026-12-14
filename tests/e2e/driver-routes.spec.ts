@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./support/fixtures";
 import { rideDay, type Seed } from "../integration/support/seed";
-import { choose, chooseTime, expectNotFound, israelDate, openForm, toast } from "./support/ui";
+import { choose, chooseTime, confirmDialog, expectNotFound, israelDate, openForm, toast } from "./support/ui";
 
 // The driver's routes (spec B1–B5, F1–F3): publishing, form problems, the
 // edit page (full until booked, then locked), removing, and the history and
@@ -89,10 +89,10 @@ test.describe("publishing (spec B1, B2)", () => {
     await expect(page.getByRole("dialog", { name: "תאריך התחלה" }).getByRole("button", { name: "החודש הקודם" })).toBeDisabled();
   });
 
-  test("'ביטול' leaves the editor without saving", async ({ page, seed, signIn }) => {
+  test("'חזרה' leaves the editor without saving", async ({ page, seed, signIn }) => {
     await signIn(page, await seed.user("Driver"));
     await openForm(page, "/routes/new", "שמירה");
-    await page.getByRole("link", { name: "ביטול" }).click();
+    await page.getByRole("link", { name: "חזרה", exact: true }).click();
     await expect(page).toHaveURL(/\/routes$/);
     await expect(page.getByText("אין לך מסלולים פעילים")).toBeVisible();
   });
@@ -303,19 +303,32 @@ test.describe("editing a published route (spec B4)", () => {
 });
 
 test.describe("removing (spec F1)", () => {
-  test("asks first, warns about booked passengers, and can be called off", async ({ page, seed, signIn }) => {
+  test("asks first, warns only when passengers are booked, and can be called off", async ({ page, seed, signIn }) => {
     const driver = await seed.user("Driver");
     const { id: groupId, label } = await namedGroup(seed);
-    await seed.route(driver, { groupId });
+    const date = israelDate(3);
+    const route = await seed.route(driver, { groupId, date });
     await signIn(page, driver);
     await page.goto("/routes");
     const card = routeCard(page, label);
+    const dialog = confirmDialog(page, "להסיר את המסלול?");
 
+    // Nobody booked: no warning to tell anyone.
     await card.getByRole("button", { name: "הסרת המסלול" }).click();
-    await expect(card.getByText("להסיר את המסלול?")).toBeVisible();
-    await expect(card.locator(".archive-warning")).toContainText("ודאי שאין נוסעות רשומות");
-    await card.getByRole("button", { name: "ביטול" }).click();
-    await expect(card.getByRole("button", { name: "הסרת המסלול" })).toBeVisible();
+    await expect(dialog).toContainText("יציאה ב־");
+    await expect(dialog).toContainText("אי אפשר להחזיר אותו.");
+    await expect(dialog.locator(".confirm-warning")).toHaveCount(0);
+    await dialog.getByRole("button", { name: "חזרה" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(card.getByRole("button", { name: "הסרת המסלול" })).toBeFocused();
+
+    // A passenger booked: the pop-up says to tell her.
+    await seed.book(await seed.user("Passenger"), route, date);
+    await page.reload();
+    await card.getByRole("button", { name: "הסרת המסלול" }).click();
+    await expect(dialog.locator(".confirm-warning")).toHaveText("יש נוסעות רשומות. עדכני אותן על השינוי.");
+    await dialog.getByRole("button", { name: "חזרה" }).click();
+    await expect(card).toHaveCount(1);
   });
 
   test("removes the route for good: it leaves my routes and can't be edited", async ({ page, seed, signIn }) => {
@@ -326,7 +339,8 @@ test.describe("removing (spec F1)", () => {
     await page.goto("/routes");
 
     await routeCard(page, label).getByRole("button", { name: "הסרת המסלול" }).click();
-    await routeCard(page, label).getByRole("button", { name: "כן, להסיר" }).click();
+    await confirmDialog(page, "להסיר את המסלול?").getByRole("button", { name: "כן, להסיר" }).click();
+    await expect(toast(page, "המסלול הוסר")).toBeVisible();
     await expect(routeCard(page, label)).toHaveCount(0);
     await page.goto(`/routes/${route.id}`);
     await expectNotFound(page);

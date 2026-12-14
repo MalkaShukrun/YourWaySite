@@ -88,6 +88,32 @@ A ride is one route on one date. A recurring route produces a ride on each of it
 
 A driver can cancel a single date of a route (“ביטול הנסיעה לתאריך זה בלבד”) until that ride departs. The rest of the schedule is untouched. A cancelled date can't be restored. Bookings on that date stay on record but are shown as cancelled by the driver, and are never charged.
 
+### Cancel, remove and delete buttons
+
+*Full detail in `docs/CANCELLATION-SPEC.md` (13 Dec 2026).*
+
+Every action that cancels, removes or deletes something saved uses one button and one pop-up, in the same words everywhere.
+
+- **Verbs:** “ביטול” when something planned or running stops (a booking, an alert, a ride date, the link between two legs). “הסרה” when something is taken off a list (a passenger the driver added, a route, a personal-code address). “מחיקה” when something is erased (a group, a place, recent searches).
+- **The button:** the same shape as “עריכה” (white, bordered), with red text and no icon. Its label names what it acts on: “ביטול ההרשמה”, “ביטול ההתראה”, “ביטול הנסיעה לתאריך זה בלבד”, “הסרת הנוסעת”, “הסרת המסלול”, “ביטול הקישור”, “מחיקת הקבוצה”, “מחיקת המקום”, “הסרת הכתובת”. It shows only where the action is possible.
+- **The pop-up**, always, over the page:
+  - the question as its title, “ל<verb> את <object>?”;
+  - the item it acts on, in a box: a bold line (the route, the passenger, the group, the address) and its details (date and departure time, schedule, an alert's dates and times);
+  - a sentence on the consequence where there is one (“אי אפשר להחזיר אותה.”), then a warning, then a checkbox, each only where the place has one (always in this order);
+  - “כן, לבטל” / “כן, להסיר” / “כן, למחוק” (red, like the button), which acts, and “חזרה”, which changes nothing.
+- **Behavior:**
+  - Focus starts on “חזרה” and stays inside the pop-up. Esc, “חזרה” or a click outside closes it and puts focus back on the button.
+  - While it works, the confirm button reads “מבטל...” / “מסיר...” / “מוחק...”, and nothing in the pop-up can be pressed or closed.
+  - Success closes it with a toast (“ההרשמה בוטלה”, “המסלול הוסר”, “הקבוצה נמחקה”, …) and updates the page.
+  - An error shows a toast and returns to the button.
+- **Return trips:** the other leg is offered as a checkbox in the pop-up, always unchecked: cancelling a date, removing a route, and for the passenger “לבטל גם את ההרשמה לנסיעת ה<other leg> באותו יום”.
+- **Telling passengers:** cancelling a date and removing a route say to update the passengers only when some are booked on what would be cancelled or removed.
+- **Not cancellations** (no pop-up): “ניקוי” in the search and the date field, the ✕ in smart search, “הסרת הרכב” (saved with the form), and hiding a group. The ✕ beside a recent search (C9) deletes, but one search per press, so it has no pop-up either.
+- **“ביטול” is kept for cancellations only:**
+  - The button that closes the route editor is “חזרה”.
+  - The buttons that close the add-passenger form and the link panel are “סגירה”.
+  - The button that backs out of the replace-guest question (D5), and of the route editor's “להחליף את התחנות ששינית?”, is “חזרה”.
+
 ### Charges
 
 Nothing is processed in the app. A booking counts as a charge in the passenger's payments only when all of these hold: the booking is still active, the driver didn't cancel that date, and the ride has departed. Each passenger marks her own rides as paid or unpaid; the driver never sees these marks.
@@ -110,11 +136,11 @@ Open for booking → Cancelled for this date → Shown as cancelled · never cha
 | Ride search | `/` | All | Greeting, the smart search box “חדש! חיפוש חכם ומהיר” with its arrow (C8) and, when it's focused, her recent searches under it (C9), filter bar (“מאיפה” and “לאן” with a swap button, date; departure from/until, ride type and the driver's name behind the filters icon; “ניקוי”; “חיפוש”), result cards for the next 7 days. Each recurring route appears as one card with a chip per date showing free seats. With no results, “עדכנו אותי כשתהיה נסיעה”; on a full card, “עדכנו אותי” (C10). |
 | Ride details and booking | `/ride/[id]?date=` | All | Day picker (recurring), pickup and drop-off choice, price total, booking button, route map, driver card (contact details only after booking), vehicle, note. |
 | My rides | `/my-rides` | Passenger | Tabs “נסיעות קרובות” (upcoming) and “היסטוריה” (past, newest first). Each row: time, date, route, price, stops, driver contact, cancel button, and “הנהגת ביטלה את הנסיעה” when the driver cancelled. |
-| My alerts | `/alerts?alert=` | Passenger | Her ride alerts with “N מתוך 3”, each with its places, dates, times, last valid day, “עריכה” and “ביטול”; the one named in `?alert=` highlighted (C11). In the passenger menu only. |
+| My alerts | `/alerts?alert=` | Passenger | Her ride alerts with “N מתוך 3”, each with its places, dates, times, last valid day, “עריכה” and “ביטול ההתראה”; the one named in `?alert=` highlighted (C11). In the passenger menu only. |
 | Payments | `/payments` | Passenger | Month picker (this month and the 3 before), totals for the month (total, paid, left to pay), one row per charged ride with a paid/unpaid toggle, and an all-time unpaid balance per driver. |
 | Weekly dashboard | `/dashboard?date=` | Driver | Week (Sunday–Saturday) containing the chosen date. Totals for the week; one folding section per day that has rides; one card per ride with its passengers and contact details, the day's stops, a map, cancel-for-date and add-passenger controls. |
 | My routes | `/routes` | Driver | Tabs “מסלולים פעילים” (active), “היסטוריה” (one-time rides that departed) and “מסלולים מבוטלים” (one-time rides cancelled for their date). Every card has “שכפול נסיעה” (F2, F3). An active card's actions are grouped by topic: “עריכת מסלול” and “שכפול נסיעה”; a “הלוך וחזור” box — “נסיעת חזור ב־17:30” and “ביטול הקישור” on a leg of a pair, otherwise “הוספת נסיעה בכיוון ההפוך” and “קישור לנסיעה קיימת” (B7, B8); and “הסרת המסלול” last, on its own (F1). In the other tabs “נסיעת חזור ב־17:30” is among the card's details. |
-| New route | `/routes/new` | Driver | Route editor, in numbered sections: 1 “מסלול” (group with a search box, type), 2 “מתי” (days or date, time), 3 “מקומות ומחיר” (seats, price, note), 4 “תחנות איסוף והורדה”, and on a new route 5 “נסיעת חזור”; beside it the map, with a one-line hint. “שמירה” comes first, then “ביטול”; on a phone they stay at the bottom of the screen. With `?copy=[id]`, “שכפול נסיעה”: the same editor filled from another of her routes (F2). Reached from “הוספת מסלול” on the dashboard. |
+| New route | `/routes/new` | Driver | Route editor, in numbered sections: 1 “מסלול” (group with a search box, type), 2 “מתי” (days or date, time), 3 “מקומות ומחיר” (seats, price, note), 4 “תחנות איסוף והורדה”, and on a new route 5 “נסיעת חזור”; beside it the map, with a one-line hint. “שמירה” comes first, then “חזרה”; on a phone they stay at the bottom of the screen. With `?copy=[id]`, “שכפול נסיעה”: the same editor filled from another of her routes (F2). Reached from “הוספת מסלול” on the dashboard. |
 | Edit route | `/routes/[id]` | Driver | Same editor. Fully editable while nobody has booked the route; once booked, everything is locked except the note and adding new stops. |
 | Profile | `/profile` | All | Name, phone, email (read-only, from her sign-in), optional vehicle (model, colour, seats), the emails about her rides (A7) and the daily passenger email (D7). Admins also see group management here. |
 | Group management | `/admin/groups` | Admin | Site-wide totals (H5). Groups with how many active routes each has; add, change places, hide/show, delete. The list of places (H6). Personal-code addresses (H4). The group, place and address lists fold away under their titles; “קבוצה חדשה” and “מקום חדש” sit at the end of their list's title row and work while it's folded. |
@@ -419,7 +445,7 @@ Each leg is found and booked as any route; see C12.
 
 - Linking lists her routes that can be linked — another group, the same kind, a day in common (or the same date), another time — to pick one and confirm: “הנסיעות קושרו”. With none: “אין לך נסיעה מתאימה לקישור — אפשר להוסיף נסיעה בכיוון ההפוך.”
 - Unlinking asks “לבטל את הקישור בין ההלוך לחזור? שתי הנסיעות יישארו מפורסמות, כל אחת בנפרד.” — “הקישור בוטל”.
-- Removing a paired route (F1) offers “להסיר גם את נסיעת החזור” (or ההלוך), checked; cancelling a date (D2) offers “לבטל גם את נסיעת החזור באותו יום”, checked, when the partner runs that day.
+- Removing a paired route (F1) offers “להסיר גם את נסיעת החזור” (or ההלוך), unchecked; cancelling a date (D2) offers “לבטל גם את נסיעת החזור באותו יום”, unchecked, when the partner runs that day.
 
 **Passenger side**
 
@@ -443,10 +469,11 @@ Nothing. Her searches are kept for her alone (C9).
 
 **Passenger side**
 
-- The results load only when she runs the search. Changing a filter, swapping places or picking a recent search (C9) only fills the filters; “ניקוי” (always shown, beside the filters icon) empties them, and the results stay until she searches again. While a search's results load, the current ones stay, dimmed, and the icon on “חיפוש” turns.
+- The results load only when she runs the search. Changing a filter, swapping places or picking a recent search (C9) only fills the filters; “ניקוי” (always shown, beside the filters icon) puts the search back as it first opens: no filters, the filters icon closed, every ride shown. While a search's results load, the current ones stay, dimmed, and the icon on “חיפוש” turns.
+- Enter in a filter runs the search when its list is closed. In an open list, Enter only picks (and closes the list); the next Enter runs the search. Focus alone doesn't open a list: a click, typing, ↓ or Space does. On a button (“ניקוי”, “החלפת כיוון”, the filters icon), Enter presses that button; in smart search, Enter runs smart search only (C8).
 - Without a date: rides from today through the next 6 days. With a date: that day only.
 - Filters: “מאיפה” (from) and “לאן” (to), each one or more cities or places — a whole city (“בית שמש (כל העיר)”) covers every place in it; rides are found only in the direction picked, and “החלפת כיוון” swaps the two for the ride back. The list shows each city's whole-city option with its places indented under it by neighborhood only (“רמה ג”); while she types, matches show in full (“בית שמש, רמה ג”), since their city may be filtered out. Also ride type, departure from and until (inclusive), and “שם הנהגת” (the driver's name: part of it is enough, any case and spacing; placeholder “כל הנהגות”), behind the filters icon (named “עוד סינונים” for screen readers), which shows how many of them are set. The driver's name is kept in the address (`?driver=`) but not as part of a recent search (C9) or an alert (C10). An older link with `?group=` still narrows to those groups.
-- Each route is one card, its dates in order. Full cards (no date with a free seat) come first, then partly booked ones, then empty ones (no date with a passenger yet); within each, by the driver's name in Hebrew order, and one driver's cards by their first date, then time. The heading shows how many were found (“N תוצאות”), with or without filters.
+- Each route is one card, its dates in order. Full cards (no date with a free seat) come first, then partly booked ones, then empty ones (no date with a passenger yet); within each, by the driver's name in Hebrew order, and one driver's cards by their first date, then time. The two legs of a return trip stay side by side, the outbound always first, and are placed as one: full only when both legs are, empty only when neither has a passenger, partly booked otherwise. The heading shows how many were found (“N תוצאות”), with or without filters.
 - No results, including picks with no group between them: “לא נמצאו נסיעות מתאימות”, with “נסי לשנות את המקומות, התאריך או השעה.”
 
 **Where it shows**
@@ -605,7 +632,7 @@ Nothing.
 
 - Each search she runs is kept: its filters — the places at each end, the date, departure from and until, the ride type — never the sentence she typed. Opening a search's link, reloading, changing filters or picking a recent search keeps nothing. A search with no filter isn't kept.
 - Every time the smart search box gets focus (empty or not) a list opens under it, “חיפושים אחרונים”: her latest 3, the search on screen included, so one she just ran shows at once. Each shows every place picked, each city in bold with its neighborhoods in brackets (“**ירושלים** (גבעת שאול, רמות) ← **בית שמש**”; nothing picked reads “מכל מקום” / “לכל מקום”), and under it the full date, the departure times and the ride type, each with an icon — only those she set.
-- A pick fills the filters with it (they flash, as smart search's do) and closes the list; “חיפוש” then runs it. Typing, running a search, Esc or leaving the box closes the list; ↓ / ↑ open it and move, Enter picks. “ניקוי החיפושים האחרונים” deletes them all.
+- A pick fills the filters with it (they flash, as smart search's do) and closes the list; “חיפוש” then runs it. Typing, running a search, Esc or leaving the box closes the list; ↓ / ↑ open it and move, Enter picks. A ✕ beside each search, set apart from it in a tap-sized square, deletes that search only, at once and with no pop-up (named “מחיקת החיפוש: …” for screen readers); pressing it never picks the search, and focus stays in the box with the list open. By keyboard, Delete on the marked search does the same. The list closes when the last one goes.
 
 **Where it shows**
 
@@ -653,10 +680,10 @@ Nothing.
 
 **Passenger side**
 
-- A page of its own, “התראות פעילות” with “נשלח לך מייל כשתפורסם נסיעה חדשה שמתאימה, או כשיתפנה מקום בנסיעה מלאה שמתאימה” and “N מתוך 3”. Each row: the places at each end (each city in bold with its neighborhoods in brackets, as in C9), the date range and “יציאה …” times she set (or “כל תאריך וכל שעה”), “בתוקף עד …” (the last day it's valid), “עריכה” and “ביטול”.
+- A page of its own, “התראות פעילות” with “נשלח לך מייל כשתפורסם נסיעה חדשה שמתאימה, או כשיתפנה מקום בנסיעה מלאה שמתאימה” and “N מתוך 3”. Each row: the places at each end (each city in bold with its neighborhoods in brackets, as in C9), the date range and “יציאה …” times she set (or “כל תאריך וכל שעה”), “בתוקף עד …” (the last day it's valid), “עריכה” and “ביטול ההתראה”.
 - “עריכה” opens the alert form (C10) as “עריכת התראה”, filled from the alert (a start date already past opens as today). “שמירה” updates it, with “ההתראה עודכנה”. It's refused, as when saving, for a duplicate of another of her alerts; the limit of 3 doesn't apply.
-- “ביטול” deletes it at once, with “ההתראה בוטלה”.
-- From the email's “הסרת ההתראה” link, the page opens with that alert highlighted and scrolled into view; nothing is cancelled until she presses its “ביטול”. The link needs her signed in, like every app page (A2).
+- “ביטול ההתראה” asks in a pop-up, “לבטל את ההתראה?”, naming its places, dates and times, with “לא יישלחו לך עוד מיילים עליה.” “כן, לבטל” deletes it, with “ההתראה בוטלה”.
+- From the email's “הסרת ההתראה” link, the page opens with that alert highlighted and scrolled into view, and focus on its “ביטול ההתראה”; nothing is cancelled until she presses it and confirms. The link needs her signed in, like every app page (A2).
 - No alerts: “אין לך התראות פעילות”, “לא מצאת נסיעה? הגדירי התראה ונשלח לך מייל כשתפורסם אחת מתאימה.”, and “מציאת נסיעה”.
 
 **Where it shows**
@@ -673,12 +700,12 @@ Two bookings arrive, one on each leg, as if booked separately.
 
 **Passenger side**
 
-- In search, the leg's card adds “יש גם נסיעת חזור ב־17:30” (or “יש גם נסיעת הלוך ב־07:15”).
+- In search, the leg's card adds “נסיעת חזור ב־17:30” (or “נסיעת הלוך ב־07:15”).
 - On the ride page, under the stops: “להירשם גם לנסיעת החזור” (off), with “חזור ב־17:30 · ₪12”. On, it shows the return's own pickup and drop-off, preselected to the stops named as hers the other way round. Each date chip adds “עם חזור”, “בלי חזור”, “החזור מלא” or “רשומה לחזור” — a date without the return stays selectable and books the outbound only.
 - Before she submits: “הלוך וחזור ב־3 ימים · רק הלוך ביום אחד (ג 3.12 — החזור מלא)”; the total adds the return's price on its dates; the button reads “הרשמה להלוך וחזור” / “הרשמה ל־N ימים”.
 - Each booking is made on its own: a full return never stops the outbound. All booked: my rides with “הנסיעות נוספו לנסיעות שלי”. Otherwise she stays on the page with “נרשמת ל־5 מתוך 6 נסיעות. לא נרשמת ל: …”, each by date and leg; the rest stay booked.
 - Already booked on this leg while the other is open: “להרשמה גם לנסיעת החזור ←” opens it.
-- My rides tags each leg “הלוך” / “חזור”. Cancelling one while she also holds the other that day offers “ביטול ההלוך בלבד” and “ביטול הלוך וחזור”. If only the first is cancelled, my rides reloads with “ההרשמה לנסיעה אחת בוטלה, אבל ההרשמה לנסיעה השנייה לא בוטלה: …” and the reason; the other booking stays.
+- My rides tags each leg “הלוך” / “חזור”. Cancelling one while she also holds the other that day adds a checkbox to the pop-up, “לבטל גם את ההרשמה לנסיעת ה<other leg> באותו יום”, unchecked. Checked, both are cancelled. If only the first is cancelled, my rides reloads with “ההרשמה לנסיעה אחת בוטלה, אבל ההרשמה לנסיעה השנייה לא בוטלה: …” and the reason; the other booking stays.
 - Emails group as today; when every ride in one comes in same-day pairs, the subject says so: “נרשמת להלוך וחזור: …” / “נרשמת להלוך וחזור ל־3 ימים” (also for her cancellation and the driver's).
 
 **Where it shows**
@@ -719,11 +746,11 @@ Not applicable.
 
 #### D2. A driver cancels one date before it leaves
 
-**Trigger:** She presses “ביטול הנסיעה לתאריך זה בלבד” and confirms “לבטל את הנסיעה? אי אפשר להחזיר אותה.”
+**Trigger:** She presses “ביטול הנסיעה לתאריך זה בלבד” and confirms in the pop-up “לבטל את הנסיעה בתאריך זה?”, which names the route, date and time and says “אי אפשר להחזיר אותה.” When passengers are booked on that ride (or on the other leg that day, if she includes it), it adds “יש נוסעות רשומות. עדכני אותן על השינוי.”
 
 **Driver side**
 
-- The card shows “בוטלה לתאריך זה”, with no other message; cancel and add-passenger controls disappear.
+- The card shows “בוטלה לתאריך זה”, and a toast says “הנסיעה בוטלה לתאריך זה”; cancel and add-passenger controls disappear.
 - Other dates of the route are unchanged.
 - A one-time ride moves to “מסלולים מבוטלים” in my routes.
 
@@ -784,9 +811,9 @@ Driver dashboard only.
 
 **Driver side**
 
-- Before anything is saved, the form asks in place of its buttons: “הטלפון הזה כבר רשום (‎<existing name>‎). להחליף?” with “כן, להחליף” and “ביטול”.
+- Before anything is saved, the form asks in place of its buttons: “הטלפון הזה כבר רשום (‎<existing name>‎). להחליף?” with “כן, להחליף” and “חזרה”.
 - “כן, להחליף”: the earlier guest booking is replaced: the new name and stops take its seat. No extra seat is used. A toast says “ההרשמה של ‎<new name>‎ עודכנה”.
-- “ביטול”: nothing is saved; the form stays open with what she typed. Changing any field also drops the question.
+- “חזרה”: nothing is saved; the form stays open with what she typed. Changing any field also drops the question.
 
 **Passenger side**
 
@@ -804,7 +831,7 @@ Dashboard ride card.
 
 **Driver side**
 
-- Passengers she added by hand have a remove button; removing frees the seat.
+- Passengers she added by hand have “הסרת הנוסעת”. A pop-up asks “להסיר את הנוסעת מהנסיעה?”, naming her and the ride, with “המקום שלה יתפנה.” “כן, להסיר” frees the seat, with “‎<name>‎ הוסרה מהנסיעה”.
 - Passengers who booked themselves can't be removed by the driver. She can call or email them, and they cancel themselves.
 
 **Passenger side**
@@ -840,7 +867,7 @@ Profile; the driver's mailbox.
 
 #### E1. A passenger cancels before departure
 
-**Trigger:** In “נסיעות קרובות” she presses “ביטול”, at any time before the ride leaves.
+**Trigger:** In “נסיעות קרובות” she presses “ביטול ההרשמה”, at any time before the ride leaves, and confirms in the pop-up “לבטל את ההרשמה?”, which names the route, date and time and says “המקום שלך יתפנה לנוסעות אחרות.”
 
 **Driver side**
 
@@ -858,7 +885,7 @@ Profile; the driver's mailbox.
 
 Passenger: notice on `/my-rides`. Driver: `/dashboard`. Search: the seat shows as free again.
 
-**Rules:** one click, no confirmation. Every cancellation is treated the same, however close to departure. There is no late-cancellation notice or charge.
+**Rules:** it asks once (“חזרה” or Esc changes nothing). Every cancellation is treated the same, however close to departure. There is no late-cancellation notice or charge.
 
 #### E2. A passenger tries to cancel after departure
 
@@ -896,7 +923,7 @@ No cancel button is shown; there's nothing to cancel and nothing is charged.
 
 #### F1. A driver removes a route that has upcoming bookings
 
-**Trigger:** On an active route she presses “הסרת המסלול”, reads the warning to check for and tell booked passengers, and confirms.
+**Trigger:** On an active route she presses “הסרת המסלול”. A pop-up asks “להסיר את המסלול?”, naming the route, its schedule and time, with “אי אפשר להחזיר אותו.” Only when passengers are booked on its upcoming dates (and the other leg's, if she includes it) does it add “יש נוסעות רשומות. עדכני אותן על השינוי.” She confirms with “כן, להסיר”.
 
 **Driver side**
 
@@ -1036,7 +1063,7 @@ Drivers can't pick it for new routes. Existing routes in it keep running and sta
 
 #### H3. An admin deletes a group
 
-**Trigger:** She deletes a group.
+**Trigger:** She presses “מחיקת הקבוצה” and confirms in the pop-up “למחוק את הקבוצה?”, which names the group. A toast says “הקבוצה נמחקה”.
 
 **Driver side**
 
@@ -1059,7 +1086,7 @@ An unused group simply disappears from the filter.
 - The address gets an account right away, unless it already has one, and appears on the list.
 - Its code shows once on her screen, for her to pass on. It isn't emailed to anyone and can't be looked up later.
 - “קוד חדש” replaces a lost or leaked code; the old one stops working at once.
-- “הסרה” stops sign-in with the code. The account, its rides and any open session stay.
+- “הסרת הכתובת” asks in a pop-up, “להסיר את הכתובת?”, naming the address, then stops sign-in with the code (“הכתובת הוסרה”). The account, its rides and any open session stay.
 
 **Rules:** only admins see or change the list, and nobody can read a code: only its hash is stored. An address already on the list is refused.
 
@@ -1094,7 +1121,7 @@ A new place can be picked as a group's origin or destination. A renamed place re
 
 `/admin/groups`; through the groups, every screen that shows a group.
 
-**Rules:** city and neighborhood are each 2–40 characters, and the city has no comma; spaces around them are trimmed. A place already on the list is refused with “המקום הזה כבר ברשימה.” Only a place no group uses can be deleted (it asks first, and the delete button appears only then); the database refuses the rest with “יש קבוצות עם המקום הזה, ולכן אי אפשר למחוק אותו.” Only admins change the list; everyone signed in can read it (migration 0040).
+**Rules:** city and neighborhood are each 2–40 characters, and the city has no comma; spaces around them are trimmed. A place already on the list is refused with “המקום הזה כבר ברשימה.” Only a place no group uses can be deleted: its “מחיקת המקום” appears only then, and asks first in a pop-up naming the place (“המקום נמחק” after); the database refuses the rest with “יש קבוצות עם המקום הזה, ולכן אי אפשר למחוק אותו.” Only admins change the list; everyone signed in can read it (migration 0040).
 
 ### I. Support and errors
 
@@ -1205,7 +1232,6 @@ In place of the page.
 | Vehicle before driving | Not required. Any user can publish routes without vehicle details. |
 | Removing a cancelled one-time ride | Hidden in the page, not blocked by the database. |
 | Contact form limits | No limit on messages per user. |
-| Confirmation before a passenger cancels | None; cancelling is one click. |
 | Live updates | Screens show the state when loaded; they don't refresh on their own when the other side acts or a ride departs. |
 | AI or a chat assistant | None. Smart search (C8) reads a sentence by fixed rules in the browser; nothing is sent to an AI service. |
 

@@ -1,37 +1,36 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef } from "react";
 import { cancelRideAlert } from "@/app/(app)/(passenger)/actions";
-import { Toast } from "@/components/ui/Toast";
+import { ConfirmAction, type ConfirmItem } from "@/components/ui/ConfirmAction";
 
-// "ביטול" on one of her alerts (spec C11). When she came from the email's
-// "הסרת ההתראה" link, this is the alert it named: its row is highlighted and
-// scrolled into view, and she decides whether to cancel it.
-export function CancelAlertButton({ alertId, highlighted = false }: { alertId: string; highlighted?: boolean }) {
-  const [pending, startTransition] = useTransition();
-  const [message, setMessage] = useState("");
-  const ref = useRef<HTMLButtonElement>(null);
+// "ביטול ההתראה" on one of her alerts (spec C11, docs/CANCELLATION-SPEC.md #2),
+// asking first in a pop-up that names it (`item`). When she came from the
+// email's "הסרת ההתראה" link, this is the alert it named: its row is
+// highlighted and scrolled into view, and focus waits on this button. Nothing
+// is cancelled until she confirms.
+export function CancelAlertButton({ alertId, item, highlighted = false }: { alertId: string; item: ConfirmItem; highlighted?: boolean }) {
+  const ref = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     if (!highlighted) return;
     const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     ref.current?.closest(".activity-row")?.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "center" });
-    ref.current?.focus({ preventScroll: true });
+    ref.current?.querySelector("button")?.focus({ preventScroll: true });
   }, [highlighted]);
 
-  const cancel = () =>
-    startTransition(async () => {
-      // On success the action reloads "ההתראות שלי" with a notice.
-      const result = await cancelRideAlert(alertId);
-      if (result?.error) setMessage(result.error);
-    });
-
   return (
-    <>
-      <button ref={ref} className="btn btn-ghost" onClick={cancel} disabled={pending}>
-        {pending ? "מבטל…" : "ביטול"}
-      </button>
-      <Toast message={message} />
-    </>
+    // Only a handle on the button, for the focus above; it takes no space.
+    <span ref={ref} style={{ display: "contents" }}>
+      <ConfirmAction
+        verb="cancel"
+        label="ביטול ההתראה"
+        question="לבטל את ההתראה?"
+        item={item}
+        note="לא יישלחו לך עוד מיילים עליה."
+        // On success the action reloads "ההתראות שלי" with its notice.
+        onConfirm={() => cancelRideAlert(alertId)}
+      />
+    </span>
   );
 }

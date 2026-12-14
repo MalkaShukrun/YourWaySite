@@ -1,48 +1,49 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { archiveRoute } from "@/app/(app)/(driver)/actions";
-import { ConfirmInline } from "@/components/ui/ConfirmInline";
-import { Toast } from "@/components/ui/Toast";
+import { ConfirmAction, type ConfirmItem } from "@/components/ui/ConfirmAction";
 
-// Asks once — reminding the driver to check for upcoming bookings and tell
-// those passengers — then stops offering the route. A leg of a return trip
-// offers to remove its partner too, checked by default (docs/RETURN-TRIP-SPEC.md
-// §5.7): `partnerLabel` names it ("נסיעת החזור"); none when it can't be removed.
-export function ArchiveRouteButton({ routeId, partnerLabel }: { routeId: string; partnerLabel?: string }) {
-  const [confirming, setConfirming] = useState(false);
-  const [withPartner, setWithPartner] = useState(true);
-  const [error, setError] = useState("");
-  const [pending, startTransition] = useTransition();
+// The warning in "ביטול הנסיעה לתאריך זה בלבד" and "הסרת המסלול", shown only
+// when passengers are booked on what would be cancelled or removed
+// (docs/CANCELLATION-SPEC.md #4, #6).
+export const PASSENGERS_WARNING = "יש נוסעות רשומות. עדכני אותן על השינוי.";
 
-  if (!confirming) {
-    return <button className="btn btn-ghost" onClick={() => setConfirming(true)}>הסרת המסלול</button>;
-  }
+// "הסרת המסלול" (docs/CANCELLATION-SPEC.md #6): asks in a pop-up naming the
+// route (`item`), then stops offering the route. A leg of a return trip offers
+// to remove its partner too, unchecked: `partnerLabel` names it ("נסיעת
+// החזור"); none when it can't be removed. The pop-up says to tell the
+// passengers only when some are booked on what would be removed: `booked` and
+// `partnerBooked` are the upcoming bookings of each.
+export function ArchiveRouteButton({
+  routeId,
+  item,
+  partnerLabel,
+  booked,
+  partnerBooked,
+}: {
+  routeId: string;
+  item: ConfirmItem;
+  partnerLabel?: string;
+  booked: number;
+  partnerBooked: number;
+}) {
+  const [withPartner, setWithPartner] = useState(false);
+  const both = Boolean(partnerLabel) && withPartner;
+  const passengers = booked + (both ? partnerBooked : 0);
+
   return (
-    <>
-      <p className="form-alert archive-warning" role="alert">
-        לפני ההסרה, ודאי שאין נוסעות רשומות לאחד התאריכים הקרובים. אם יש — עדכני אותן על השינוי.
-      </p>
-      {partnerLabel && (
-        <label className="check-row">
-          <input type="checkbox" checked={withPartner} onChange={(event) => setWithPartner(event.target.checked)} />
-          <span>להסיר גם את {partnerLabel}</span>
-        </label>
-      )}
-      <ConfirmInline
-        question="להסיר את המסלול?"
-        confirmLabel="כן, להסיר"
-        pendingLabel="מסיר..."
-        pending={pending}
-        onConfirm={() =>
-          startTransition(async () => {
-            const result = await archiveRoute(routeId, Boolean(partnerLabel) && withPartner);
-            if (result.error) setError(result.error);
-          })
-        }
-        onCancel={() => setConfirming(false)}
-      />
-      <Toast message={error} />
-    </>
+    <ConfirmAction
+      verb="remove"
+      label="הסרת המסלול"
+      question="להסיר את המסלול?"
+      item={item}
+      note="אי אפשר להחזיר אותו."
+      warning={passengers > 0 && PASSENGERS_WARNING}
+      checkbox={partnerLabel ? { label: `להסיר גם את ${partnerLabel}`, checked: withPartner, onChange: setWithPartner } : undefined}
+      onClose={() => setWithPartner(false)}
+      onConfirm={() => archiveRoute(routeId, both)}
+      success={both ? "המסלולים הוסרו" : "המסלול הוסר"}
+    />
   );
 }

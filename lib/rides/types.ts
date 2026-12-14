@@ -33,13 +33,16 @@ export type RideSummary = {
   // The driver's free-text note; null = none.
   notes: string | null;
   leg: Leg | null;
+  // Shared by the two legs of a return trip (0056); null for a standalone route.
+  pair_id: string | null;
   // The partner leg's time on this date ("HH:MM:SS"); null when the route is
   // standalone or the partner isn't available that date.
   partner_time: string | null;
 };
 
 // The driver's phone and email are null unless the user is booked on the ride.
-export type RideDetails = RideSummary & {
+// get_ride names the partner itself, so it has no pair_id.
+export type RideDetails = Omit<RideSummary, "pair_id"> & {
   driver_phone: string | null;
   driver_email: string | null;
   vehicle_model: string | null;

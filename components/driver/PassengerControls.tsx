@@ -6,6 +6,7 @@ import { addPassenger, removePassenger } from "@/app/(app)/(driver)/actions";
 import type { Stop } from "@/lib/rides/types";
 import { GUEST_NAME_MAX } from "@/lib/validation/passenger";
 import { seatsLeftText } from "@/lib/utils/format";
+import { ConfirmAction, type ConfirmItem } from "@/components/ui/ConfirmAction";
 import { ConfirmInline } from "@/components/ui/ConfirmInline";
 import { Select } from "@/components/ui/Select";
 import { Toast } from "@/components/ui/Toast";
@@ -103,7 +104,7 @@ export function AddPassengerForm({ routeId, date, stops, seatsLeft, hint }: Ride
         ) : (
           <div className="add-passenger-actions">
             <button type="submit" className="btn btn-primary" disabled={pending}>{pending ? "מוסיף..." : "הוספה לנסיעה"}</button>
-            <button type="button" className="btn btn-ghost" onClick={() => { setOpen(false); setError(""); }}>ביטול</button>
+            <button type="button" className="btn btn-ghost" onClick={() => { setOpen(false); setError(""); }}>סגירה</button>
           </div>
         )}
       </form>
@@ -111,33 +112,19 @@ export function AddPassengerForm({ routeId, date, stops, seatsLeft, hint }: Ride
   );
 }
 
-// Takes a passenger the driver added off the ride, after asking once.
-export function RemovePassengerButton({ bookingId, name }: { bookingId: string; name: string }) {
-  const [confirming, setConfirming] = useState(false);
-  const [error, setError] = useState({ message: "", id: 0 });
-  const [pending, startTransition] = useTransition();
-
+// Takes a passenger the driver added off the ride, after asking in a pop-up
+// that names her and the ride (`ride`) (docs/CANCELLATION-SPEC.md #5).
+export function RemovePassengerButton({ bookingId, name, ride }: { bookingId: string; name: string; ride: ConfirmItem["details"] }) {
   return (
-    <>
-      {confirming ? (
-        <ConfirmInline
-          question={`להסיר את ${name} מהנסיעה?`}
-          confirmLabel="כן, להסיר"
-          pendingLabel="מסיר..."
-          pending={pending}
-          onConfirm={() =>
-            startTransition(async () => {
-              const message = (await removePassenger(bookingId)).error;
-              if (message) setError((e) => ({ id: e.id + 1, message }));
-              setConfirming(false);
-            })
-          }
-          onCancel={() => setConfirming(false)}
-        />
-      ) : (
-        <button className="btn btn-ghost" onClick={() => setConfirming(true)}>הסרה</button>
-      )}
-      <Toast message={error.message} id={error.id} />
-    </>
+    <ConfirmAction
+      verb="remove"
+      label="הסרת הנוסעת"
+      ariaLabel={`הסרת הנוסעת ${name}`}
+      question="להסיר את הנוסעת מהנסיעה?"
+      item={{ title: name, details: ride }}
+      note="המקום שלה יתפנה."
+      onConfirm={() => removePassenger(bookingId)}
+      success={`${name} הוסרה מהנסיעה`}
+    />
   );
 }

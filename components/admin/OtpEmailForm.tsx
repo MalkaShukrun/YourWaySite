@@ -2,6 +2,7 @@
 
 import { useState, useTransition, type FormEvent } from "react";
 import { addOtpEmail, newOtpCode, removeOtpEmail } from "@/app/(app)/admin/actions";
+import { ConfirmAction } from "@/components/ui/ConfirmAction";
 
 // Only a hash is stored, so the code can be seen here once, right after it's made.
 function CodeNote({ code }: { code: string }) {
@@ -39,17 +40,18 @@ export function OtpEmailForm() {
 }
 
 // A new code replaces the old one. Removing an address keeps her account, rides
-// and bookings; she just can't sign in with a code any more.
+// and bookings; she just can't sign in with a code any more. Removing asks
+// first (docs/CANCELLATION-SPEC.md #10).
 export function OtpEmailActions({ email }: { email: string }) {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
 
-  const run = (action: () => Promise<{ error?: string; code?: string }>) =>
+  const newCode = () =>
     startTransition(async () => {
       setError("");
       setCode("");
-      const result = await action();
+      const result = await newOtpCode(email);
       if (result.error) return setError(result.error);
       setCode(result.code ?? "");
     });
@@ -57,8 +59,17 @@ export function OtpEmailActions({ email }: { email: string }) {
   return (
     <>
       <div className="otp-email-actions">
-        <button type="button" className="btn btn-secondary" onClick={() => run(() => newOtpCode(email))} disabled={pending} aria-label={`קוד חדש ל־${email}`}>קוד חדש</button>
-        <button type="button" className="btn btn-secondary" onClick={() => run(() => removeOtpEmail(email))} disabled={pending} aria-label={`הסרת ${email}`}>הסרה</button>
+        <button type="button" className="btn btn-secondary" onClick={newCode} disabled={pending} aria-label={`קוד חדש ל־${email}`}>קוד חדש</button>
+        <ConfirmAction
+          verb="remove"
+          label="הסרת הכתובת"
+          ariaLabel={`הסרת הכתובת ${email}`}
+          question="להסיר את הכתובת?"
+          item={{ title: <bdi dir="ltr">{email}</bdi>, details: "כניסה עם קוד אישי" }}
+          note="לא תהיה עוד כניסה עם הקוד האישי. החשבון והנסיעות יישארו."
+          onConfirm={() => removeOtpEmail(email)}
+          success="הכתובת הוסרה"
+        />
       </div>
       {code && <CodeNote code={code} />}
       {error && <p className="form-alert" role="alert">{error}</p>}

@@ -44,7 +44,7 @@ export function GroupsSection({ groups, places }: { groups: AdminGroup[]; places
                 </div>
                 <span className={`status-pill ${group.is_active ? "" : "danger"}`}><i></i>{group.is_active ? "פעילה" : "מוסתרת"}</span>
                 <GroupActions
-                  group={{ id: group.id, originId: group.origin_place_id, destinationId: group.destination_place_id }}
+                  group={{ id: group.id, originId: group.origin_place_id, destinationId: group.destination_place_id, origin: group.origin, destination: group.destination }}
                   places={places}
                   active={group.is_active}
                   routeCount={group.routes.length}

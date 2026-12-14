@@ -87,6 +87,38 @@ export async function getMyRoutes(driverId: string): Promise<DriverRoute[]> {
   return ((data ?? []) as unknown as RouteRow[]).map(flatten);
 }
 
+// How many bookings each route has on its upcoming rides: active, on a date
+// she hasn't cancelled, not yet departed. For the warning in "הסרת המסלול"'s
+// pop-up, shown only when passengers would be affected
+// (docs/CANCELLATION-SPEC.md #6). `now` is "YYYY-MM-DD HH:mm" in Israel; the
+// driver reads her routes' bookings (0002's "Read own or driven bookings").
+export async function getUpcomingBookingCounts(routes: Pick<DriverRoute, "id" | "out_time">[], now: string): Promise<Record<string, number>> {
+  if (!routes.length) return {};
+  const ids = routes.map((r) => r.id);
+  const today = now.slice(0, 10);
+  const supabase = await createClient();
+  const [bookings, exceptions] = await Promise.all([
+    supabase.from("bookings").select("route_id, ride_date").in("route_id", ids).eq("status", "active").gte("ride_date", today),
+    supabase.from("ride_exceptions").select("route_id, ride_date, cancelled, out_time").in("route_id", ids).gte("ride_date", today),
+  ]);
+  if (bookings.error) throw new Error(bookings.error.message);
+  if (exceptions.error) throw new Error(exceptions.error.message);
+
+  const outTime = new Map(routes.map((r) => [r.id, r.out_time]));
+  const exception = new Map(
+    ((exceptions.data ?? []) as { route_id: string; ride_date: string; cancelled: boolean; out_time: string | null }[]).map((x) => [`${x.route_id} ${x.ride_date}`, x]),
+  );
+  const counts: Record<string, number> = {};
+  for (const { route_id, ride_date } of (bookings.data ?? []) as { route_id: string; ride_date: string }[]) {
+    const x = exception.get(`${route_id} ${ride_date}`);
+    if (x?.cancelled) continue;
+    const departs = `${ride_date} ${formatTime(x?.out_time ?? outTime.get(route_id) ?? "00:00")}`;
+    if (departs <= now) continue;
+    counts[route_id] = (counts[route_id] ?? 0) + 1;
+  }
+  return counts;
+}
+
 // `has_bookings` counts any booking on any date, cancelled ones included: only
 // a route nobody has booked can be edited in full (0037_edit_unbooked_routes.sql).
 // `stops_in_use` counts the same way, per stop (0048_edit_unused_stops.sql).

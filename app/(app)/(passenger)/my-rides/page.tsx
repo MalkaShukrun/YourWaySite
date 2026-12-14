@@ -3,13 +3,13 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { Route } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
-import { formatRideDate, formatTime, israelNow } from "@/lib/utils/dates";
+import { formatRideDate, formatTime, israelNow, whenAndDeparture } from "@/lib/utils/dates";
 import { getMyBookings } from "@/lib/rides/data";
 import type { MyBooking } from "@/lib/rides/types";
 import { splitByDeparture } from "@/lib/rides/bookings";
 import { partnerBooking } from "@/lib/rides/pairs";
 import { cancelNotice } from "@/lib/rides/booking-messages";
-import { legLabel } from "@/lib/driver/pairs";
+import { legLabel, otherLegLabel } from "@/lib/driver/pairs";
 import { formatPrice } from "@/lib/utils/format";
 import { CancelBookingButton } from "@/components/passenger/CancelBookingButton";
 import { DriverContact } from "@/components/passenger/DriverContact";
@@ -83,7 +83,7 @@ async function MyRides({ searchParams }: Pick<PageProps<"/my-rides">, "searchPar
 }
 
 // A leg of a return trip is tagged "הלוך" / "חזור"; cancelling it while she is
-// also booked on the other leg that day asks which to cancel (spec §6.3).
+// also booked on the other leg that day offers to cancel that one too (spec §6.3).
 function BookingRow({ booking, upcoming, partner }: { booking: MyBooking; upcoming: boolean; partner?: MyBooking }) {
   return (
     <div className={`activity-row booking-row ${booking.ride_cancelled ? "row-cancelled" : ""}`}>
@@ -113,7 +113,11 @@ function BookingRow({ booking, upcoming, partner }: { booking: MyBooking; upcomi
         {upcoming && !booking.ride_cancelled && (
           <CancelBookingButton
             bookingId={booking.booking_id}
-            partner={partner && booking.leg ? { bookingId: partner.booking_id, legName: legLabel(booking.leg) } : undefined}
+            item={{
+              title: <GroupName origin={booking.origin} destination={booking.destination} />,
+              details: whenAndDeparture(formatRideDate(booking.ride_date), booking.out_time),
+            }}
+            partner={partner && booking.leg ? { bookingId: partner.booking_id, otherLegName: otherLegLabel(booking.leg) } : undefined}
           />
         )}
       </div>

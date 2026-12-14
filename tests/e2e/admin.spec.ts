@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { format, parseISO } from "date-fns";
 import { expect, test } from "./support/fixtures";
 import type { Seed } from "../integration/support/seed";
-import { choose, israelDate, shortDate, toast } from "./support/ui";
+import { choose, confirmDialog, israelDate, shortDate, toast } from "./support/ui";
 
 // Group management (spec H1–H3) and its list of places (0040).
 
@@ -201,9 +201,10 @@ test.describe("places (0040)", () => {
     await signIn(page, await seed.user("Admin", { admin: true }));
 
     await page.goto("/admin/groups");
-    await expect(placeRow(page, used).getByRole("button", { name: "מחיקה" })).toHaveCount(0);
-    await placeRow(page, unused).getByRole("button", { name: "מחיקה" }).click();
-    await page.getByRole("button", { name: "כן, למחוק" }).click();
+    await expect(placeRow(page, used).getByRole("button", { name: "מחיקת המקום" })).toHaveCount(0);
+    await placeRow(page, unused).getByRole("button", { name: "מחיקת המקום" }).click();
+    await confirmDialog(page, "למחוק את המקום?").getByRole("button", { name: "כן, למחוק" }).click();
+    await expect(toast(page, "המקום נמחק")).toBeVisible();
     await expect(placeRow(page, unused)).toHaveCount(0);
   });
 
@@ -269,10 +270,36 @@ test.describe("deleting (spec H3)", () => {
     await signIn(page, await seed.user("Admin", { admin: true }));
     await page.goto("/admin/groups");
     const row = groupRow(page, `${origin} ← ${JERUSALEM}`);
+    const remove = row.getByRole("button", { name: "מחיקת הקבוצה" });
+    const dialog = confirmDialog(page, "למחוק את הקבוצה?");
+    const back = dialog.getByRole("button", { name: "חזרה" });
 
-    await row.getByRole("button", { name: "מחיקה" }).click();
-    await expect(row.getByText("למחוק את הקבוצה?")).toBeVisible();
-    await row.getByRole("button", { name: "כן, למחוק" }).click();
+    // Every cancel button asks in a pop-up that names the item
+    // (docs/CANCELLATION-SPEC.md §4). Focus waits on "חזרה" and stays inside;
+    // Esc, "חזרה" or a click outside changes nothing and puts focus back.
+    await remove.click();
+    await expect(dialog).toContainText(origin);
+    await expect(dialog).toContainText("אי אפשר להחזיר אותה.");
+    await expect(back).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(dialog.getByRole("button", { name: "כן, למחוק" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(back).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(remove).toBeFocused();
+    await remove.click();
+    await back.click();
+    await expect(dialog).toHaveCount(0);
+    await expect(remove).toBeFocused();
+    await remove.click();
+    await page.mouse.click(5, 5);
+    await expect(dialog).toHaveCount(0);
+    await expect(row).toHaveCount(1);
+
+    await remove.click();
+    await dialog.getByRole("button", { name: "כן, למחוק" }).click();
+    await expect(toast(page, "הקבוצה נמחקה")).toBeVisible();
     await expect(row).toHaveCount(0);
   });
 
@@ -284,7 +311,7 @@ test.describe("deleting (spec H3)", () => {
     await page.goto("/admin/groups");
     const row = groupRow(page, `${origin} ← ${JERUSALEM}`);
     await expect(row.getByRole("button", { name: "הסתרה" })).toBeVisible();
-    await expect(row.getByRole("button", { name: "מחיקה" })).toHaveCount(0);
+    await expect(row.getByRole("button", { name: "מחיקת הקבוצה" })).toHaveCount(0);
   });
 });
 

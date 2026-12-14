@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./support/fixtures";
 import { rideDay, type Route, type Seed, type User } from "../integration/support/seed";
-import { choose, israelDate, toast } from "./support/ui";
+import { choose, confirmDialog, israelDate, toast } from "./support/ui";
 
 // The driver's weekly dashboard (spec D1–D6).
 
@@ -55,7 +55,7 @@ test.describe("the week (spec D1)", () => {
     const write = row.getByRole("link", { name: "מייל אל רחל נוסעת" });
     await expect(write).toHaveAttribute("href", `mailto:${passenger.email}`);
     await expect(write).toHaveText(passenger.email);
-    await expect(row.getByRole("button", { name: "הסרה" })).toHaveCount(0); // she booked herself (spec D6)
+    await expect(row.getByRole("button", { name: /^הסרת הנוסעת/ })).toHaveCount(0); // she booked herself (spec D6)
     // One line of stops, pickups first, with one legend for the stops and the map.
     await expect(card.locator(".daily-stop strong")).toHaveText(["Pickup A", "Dropoff B"]);
     await expect(card.locator(".stop-legend, .map-legend")).toHaveCount(1);
@@ -127,8 +127,13 @@ test.describe("cancelling a date (spec D2)", () => {
     await page.goto(`/dashboard?date=${date}`);
     const card = rideCard(page, label);
     await card.getByRole("button", { name: "ביטול הנסיעה לתאריך זה בלבד" }).click();
-    await expect(card.getByText("לבטל את הנסיעה? אי אפשר להחזיר אותה.")).toBeVisible();
-    await card.getByRole("button", { name: "כן, לבטל" }).click();
+    const dialog = confirmDialog(page, "לבטל את הנסיעה בתאריך זה?");
+    await expect(dialog).toContainText("יציאה ב־");
+    await expect(dialog).toContainText("אי אפשר להחזיר אותה.");
+    // A passenger is booked: the pop-up says to tell her.
+    await expect(dialog.locator(".confirm-warning")).toHaveText("יש נוסעות רשומות. עדכני אותן על השינוי.");
+    await dialog.getByRole("button", { name: "כן, לבטל" }).click();
+    await expect(toast(page, "הנסיעה בוטלה לתאריך זה")).toBeVisible();
 
     await expect(card.locator(".status-pill")).toHaveText("בוטלה לתאריך זה");
     await expect(card.getByRole("button", { name: "ביטול הנסיעה לתאריך זה בלבד" })).toHaveCount(0);
@@ -146,14 +151,18 @@ test.describe("cancelling a date (spec D2)", () => {
     await expect(page.locator(".activity-row .status-pill")).toHaveText("הנהגת ביטלה את הנסיעה");
   });
 
-  test("can be called off before confirming", async ({ page, seed, signIn }) => {
+  test("can be called off before confirming, and says nothing of passengers when none is booked", async ({ page, seed, signIn }) => {
     const { driver, date, label } = await driverWithRide(seed);
     await signIn(page, driver);
     await page.goto(`/dashboard?date=${date}`);
     const card = rideCard(page, label);
     await card.getByRole("button", { name: "ביטול הנסיעה לתאריך זה בלבד" }).click();
-    await card.getByRole("button", { name: "ביטול", exact: true }).click();
+    const dialog = confirmDialog(page, "לבטל את הנסיעה בתאריך זה?");
+    await expect(dialog).toContainText("אי אפשר להחזיר אותה.");
+    await expect(dialog.locator(".confirm-warning")).toHaveCount(0);
+    await dialog.getByRole("button", { name: "חזרה" }).click();
     await expect(card.locator(".status-pill")).toHaveCount(0);
+    await expect(card.getByRole("button", { name: "ביטול הנסיעה לתאריך זה בלבד" })).toBeFocused();
   });
 });
 
@@ -232,8 +241,8 @@ test.describe("passengers added by hand (spec D4–D6)", () => {
     const question = form.getByText("כבר יש נוסעת עם הטלפון הזה (שרה ראשונה). להחליף?");
     await expect(question).toBeVisible();
 
-    // "ביטול" keeps the form as typed, and saves nothing.
-    await form.getByRole("button", { name: "ביטול" }).click();
+    // "חזרה" keeps the form as typed, and saves nothing.
+    await form.getByRole("button", { name: "חזרה" }).click();
     await expect(question).toHaveCount(0);
     await expect(form.getByLabel("שם מלא")).toHaveValue("שרה שנייה");
 
@@ -268,9 +277,12 @@ test.describe("passengers added by hand (spec D4–D6)", () => {
     await addGuest(page, card, "שרה אורחת", "052-765-4321");
 
     const row = card.locator(".passenger-row").filter({ hasText: "שרה אורחת" });
-    await row.getByRole("button", { name: "הסרה" }).click();
-    await expect(row.getByText("להסיר את שרה אורחת מהנסיעה?")).toBeVisible();
-    await row.getByRole("button", { name: "כן, להסיר" }).click();
+    await row.getByRole("button", { name: "הסרת הנוסעת שרה אורחת" }).click();
+    const dialog = confirmDialog(page, "להסיר את הנוסעת מהנסיעה?");
+    await expect(dialog).toContainText("שרה אורחת");
+    await expect(dialog).toContainText("המקום שלה יתפנה.");
+    await dialog.getByRole("button", { name: "כן, להסיר" }).click();
+    await expect(toast(page, "שרה אורחת הוסרה מהנסיעה")).toBeVisible();
     await expect(card.locator(".passenger-row")).toHaveCount(0);
     await expect(card).toContainText("נשארו 3 מקומות פנויים");
   });

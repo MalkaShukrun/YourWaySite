@@ -53,7 +53,7 @@ export function RideCard({ rides, own = false, groups, today }: { rides: RideSum
         {partnerTime && first.leg && (
           <div className="trip-partner">
             <Repeat {...iconProps} size={20} />
-            <span>יש גם נסיעת {first.leg === "out" ? "חזור" : "הלוך"} ב־<b>{formatTime(partnerTime)}</b></span>
+            <span>נסיעת {first.leg === "out" ? "חזור" : "הלוך"} ב־<b>{formatTime(partnerTime)}</b></span>
           </div>
         )}
         {/* One line here; the full note, with its line breaks, in the bubble. */}

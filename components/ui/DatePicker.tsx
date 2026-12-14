@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
   addMonths,
   eachDayOfInterval,
@@ -31,6 +31,9 @@ type Props = {
   selectedDays?: string[]; // highlight these days instead of just `value` (dashboard week)
   button?: boolean; // render the trigger as a secondary button (dashboard)
   icon?: ReactNode;
+  // Enter on the closed field sends its form (the search's filters); Space or
+  // ↓ opens the calendar.
+  keyboardSubmits?: boolean;
 };
 
 // The design's date field: a trigger like the dropdown and a Hebrew,
@@ -48,8 +51,10 @@ export function DatePicker({
   selectedDays,
   button = false,
   icon = <CalendarDays {...iconProps} size={20} />,
+  keyboardSubmits = false,
 }: Props) {
   const { open, setOpen, ref } = usePopover();
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const [month, setMonth] = useState(() => startOfMonth(parseISO(value || min || today)));
 
   const days = eachDayOfInterval({
@@ -64,20 +69,36 @@ export function DatePicker({
     setOpen(!open);
   }
 
+  // The day's button goes with the calendar: focus back on the field, so the
+  // keyboard carries on from there.
   function pick(day: string) {
     onChange(day);
     setOpen(false);
+    triggerRef.current?.focus();
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+    if (open) return;
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      toggle();
+    } else if (event.key === "Enter" && keyboardSubmits) {
+      event.preventDefault();
+      event.currentTarget.form?.requestSubmit();
+    }
   }
 
   return (
     <div className={`dropdown date-picker ${open ? "open" : ""}`} ref={ref}>
       <button
+        ref={triggerRef}
         type="button"
         className={button ? "btn btn-secondary dropdown-trigger date-picker-button" : "input-shell dropdown-trigger"}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={`${label}: ${text}`}
         onClick={toggle}
+        onKeyDown={onKeyDown}
       >
         {icon}
         <span className={value ? "" : "placeholder"}>{text}</span>

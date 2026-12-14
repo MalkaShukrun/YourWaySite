@@ -3,8 +3,11 @@
 // real users and call the database the way the browser does, so they check the
 // database's own rules: permissions, functions, triggers and constraints.
 import { defineConfig } from "vitest/config";
+import tsconfigPaths from "vite-tsconfig-paths";
 
 export default defineConfig({
+  // "@/…" imports, for the app helpers a test shares with the code it checks.
+  plugins: [tsconfigPaths()],
   test: {
     environment: "node",
     include: ["tests/integration/**/*.test.ts"],

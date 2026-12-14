@@ -33,3 +33,22 @@ export function Toast({ message, id }: { message: string; id?: number }) {
     </div>
   );
 }
+
+// A toast that outlives the component that asked for it: a row that is
+// cancelled or removed leaves the page as the list refreshes, but its
+// message still shows. <ToastHost /> (in the app shell) shows it.
+const TOAST_EVENT = "yourway:toast";
+
+export function showToast(message: string) {
+  window.dispatchEvent(new CustomEvent(TOAST_EVENT, { detail: message }));
+}
+
+export function ToastHost() {
+  const [toast, setToast] = useState({ message: "", id: 0 });
+  useEffect(() => {
+    const show = (event: Event) => setToast((t) => ({ message: (event as CustomEvent<string>).detail, id: t.id + 1 }));
+    window.addEventListener(TOAST_EVENT, show);
+    return () => window.removeEventListener(TOAST_EVENT, show);
+  }, []);
+  return <Toast message={toast.message} id={toast.id} />;
+}
