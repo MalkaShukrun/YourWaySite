@@ -585,7 +585,8 @@ fieldset.editor-section { min-width: 0; margin: 0; border-top: 0; border-inline:
 .map-leg-switch > * { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; border: 0; background: transparent; color: #59665F; padding: 7px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; }
 .map-leg-switch > a:hover { background: #E6EAE8; color: var(--green-dark); }
 .map-leg-switch > .active { color: var(--green-dark); background: var(--lime); font-weight: 800; }
-.partner-booking { display: flex; flex-direction: column; gap: 14px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+/* The "also the return" card: room under it before the total and the button. */
+.partner-booking { display: flex; flex-direction: column; gap: 14px; margin: 18px 0 24px; padding-top: 18px; border-top: 1px solid var(--line); }
 .partner-summary { margin: 0; padding: 9px 12px; border-radius: 10px; background: var(--green-soft); color: var(--green); font-weight: 700; }
 .partner-link { display: inline-flex; align-items: center; gap: 5px; margin-top: 14px; color: var(--green); font-weight: 700; }
 .trip-dates small.partner-note { color: var(--green); font-weight: 700; }

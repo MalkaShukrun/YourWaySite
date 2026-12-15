@@ -45,9 +45,9 @@ const onDays = (n: number) => (n === 1 ? "ביום אחד" : `ב־${n} ימים`
 // Day selection (several days of a recurring ride at once), stop selection and
 // one-click booking (SRS §4.2), with the route map below. A leg of a return
 // trip says on every date tile how its partner stands that day ("עם חזור",
-// "החזור מלא"…), and while a chosen date has the partner running, offers it
-// too — enabled only where it has room: its own stops, and on each chosen date
-// where it can be booked, a second booking (docs/RETURN-TRIP-SPEC.md §6.2).
+// "החזור מלא"…), and while a chosen date has room on the partner, offers it
+// too: its own stops, and on each chosen date where it can be booked, a second
+// booking (docs/RETURN-TRIP-SPEC.md §6.2).
 export function BookingForm({ routeId, date, price, stops, canBook, blockedReason, alreadyBooked, ownRide = false, days, bookedDates, partner }: Props) {
   const pickups = stops.filter((s) => s.kind === "pickup");
   const dropoffs = stops.filter((s) => s.kind === "dropoff");
@@ -66,9 +66,8 @@ export function BookingForm({ routeId, date, price, stops, canBook, blockedReaso
   const hasRoom = (day: string) => statusOf(day) === "open";
   const opensPartner = (chosen: string[]) => chosen.some(hasRoom);
 
-  // Choosing dates where the partner can't be booked takes its switch away (or
-  // leaves it disabled, where it's full), and its choice with it: it starts off
-  // again when it can be turned on.
+  // Choosing dates where the partner can't be booked takes its switch away, and
+  // its choice with it: it starts off again when it comes back.
   const toggleDate = (day: string) => {
     const next = dates.includes(day) ? dates.filter((d) => d !== day) : [...dates, day].sort();
     setDates(next);
@@ -81,17 +80,15 @@ export function BookingForm({ routeId, date, price, stops, canBook, blockedReaso
   // How the partner stands on a date, as every date tile says it, chosen or not.
   const partnerNote = (status: PartnerStatus) =>
     status === "none" ? `בלי ${partnerName}` : status === "full" ? `ה${partnerName} מלא` : status === "booked" ? `רשומה ל${partnerName}` : `עם ${partnerName}`;
-  // The switch shows while a chosen date has the partner running, open or full;
-  // it can be turned on only while one has room. The driver previewing her own
-  // ride sees it, disabled, for the date she's viewing.
-  const runs = (day: string) => hasRoom(day) || statusOf(day) === "full";
-  const showPartner = Boolean(partner) && (ownRide ? runs(date) : dates.some(runs));
-  const offerPartner = !ownRide && opensPartner(dates);
+  // The switch shows only while a chosen date has room on the partner — not
+  // where it's full or doesn't run. The driver previewing her own ride sees
+  // it, disabled, for the date she's viewing.
+  const showPartner = Boolean(partner) && (ownRide ? hasRoom(date) : opensPartner(dates));
+  const offerPartner = !ownRide && showPartner;
   const partnerOn = offerPartner && withPartner;
   const partnerDates = partnerOn ? dates.filter(hasRoom) : [];
-  // The partner's time on the switch: that of the first chosen date it can be
-  // booked on, else the first it runs on.
-  const switchDay = ownRide ? date : dates.find(hasRoom) ?? dates.find(runs) ?? date;
+  // The partner's time on the switch: that of the first chosen date it can be booked on.
+  const switchDay = ownRide ? date : dates.find(hasRoom) ?? date;
   // Booked on this leg, with the partner still open that day: a link to book it alone.
   const partnerOnly = partner && bookedDates.find(hasRoom);
 

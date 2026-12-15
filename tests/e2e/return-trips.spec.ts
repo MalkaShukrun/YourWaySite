@@ -257,9 +257,9 @@ test.describe("the passenger (spec §6)", () => {
   });
 
   // Every date tile says how the return stands that day: "עם חזור", "החזור מלא"
-  // or "בלי חזור", chosen or not. The switch to book it too shows while a chosen
-  // date has it running, can be turned on only while one has room, and starts
-  // off again whenever it can't.
+  // or "בלי חזור", chosen or not. The switch to book it too shows only while a
+  // chosen date has room on it — not where it's full or doesn't run — and
+  // starts off again whenever it comes back.
   test("shows the return on every date, and offers it only for a chosen date it has room on", async ({ page, seed, signIn }) => {
     const groups = await groupsBothWays(seed);
     const driver = await seed.user("Driver");
@@ -295,30 +295,25 @@ test.describe("the passenger (spec §6)", () => {
     await expect(tiles.locator(".partner-note")).toHaveCount(await tiles.count());
     await expect(both).toHaveCount(0);
 
-    // A date whose return is full: the switch shows, but can't be turned on.
+    // A date whose return is full: no switch either.
     await tile(fullReturn).click();
-    await expect(both).toBeDisabled();
-    await expect(both).not.toBeChecked();
+    await expect(both).toHaveCount(0);
 
-    // A date with room on the return: the switch can be turned on.
+    // A date with room on the return: the switch, off, to turn on.
     await tile(withReturn).click();
-    await expect(both).toBeEnabled();
+    await expect(both).not.toBeChecked();
     await expect(page.locator(".partner-booking")).toContainText("חזור ב־17:30 · ₪12");
     await both.check();
     await expect(page.getByRole("heading", { name: "בחרי תחנת איסוף בנסיעת החזור" })).toBeVisible();
     await expect(note(withReturn)).toHaveText("עם חזור");
 
-    // Leaving only the full one: disabled again, and the choice is gone.
+    // Leaving only the full one and the one without: the switch goes, and its choice with it.
     await tile(withReturn).click();
-    await expect(both).toBeDisabled();
-    await expect(both).not.toBeChecked();
+    await expect(both).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "בחרי תחנת איסוף בנסיעת החזור" })).toHaveCount(0);
 
-    // Only dates without the return: no switch at all; back with room, it starts off.
-    await tile(fullReturn).click();
-    await expect(both).toHaveCount(0);
+    // Back with room, it starts off.
     await tile(withReturn).click();
-    await expect(both).toBeEnabled();
     await expect(both).not.toBeChecked();
   });
 });
