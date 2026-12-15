@@ -38,7 +38,7 @@ One button for every cancellation, the same everywhere:
 - **Color:** the text is red (`#b65c50`), which is the only difference from “עריכה”. On hover the border turns `#e3b8b1` and the background `#fbf1ef`. *(Decision 1.)*
 - **Icon:** none, like “עריכה”.
 - **Label:** the verb's noun and what it acts on, such as “ביטול ההרשמה” or “הסרת המסלול” (§5). It is never a bare “ביטול”.
-- **Place:** where the old button was, after the row's other buttons (“עריכה” first).
+- **Place:** where the old button was, after the row's other buttons (“עריכה” first). In “הנסיעות שלי” it has a column of its own at the row's far end from a 1000px-wide list, and sits under the driver's details when narrower.
 - **Not offered:** when the action isn't possible (the ride departed, the date is already cancelled, the group has routes), the button doesn't show.
 
 ## 4. The pop-up

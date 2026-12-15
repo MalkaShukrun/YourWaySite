@@ -94,11 +94,12 @@ function BookingRow({ booking, upcoming, partner }: { booking: MyBooking; upcomi
       <div className="activity-route">
         <Route {...iconProps} size={20} />
         <div>
-          <strong>
-            <GroupName origin={booking.origin} destination={booking.destination} />
+          <strong><GroupName origin={booking.origin} destination={booking.destination} /></strong>
+          {/* The leg beside the price, under the route. */}
+          <span className="activity-route-meta">
             {booking.pair_id && booking.leg && <span className="trip-type leg">{legLabel(booking.leg)}</span>}
-          </strong>
-          <span>{formatPrice(booking.price)}</span>
+            {formatPrice(booking.price)}
+          </span>
         </div>
       </div>
       <div className="activity-stops">

@@ -160,12 +160,13 @@ The editor keeps sections 1–4 for the outbound (מסלול, מתי, מקומו
 
 ### 6.2 Ride page (`/ride/[id]?date=`) — booking both
 
-When the ride has a partner that's available on at least one of the dates shown, a new card appears **under the stop choice and above the total**:
+When the ride is a leg of a return trip *(changed 15 Dec 2026)*:
 
-- Switch **“להירשם גם לנסיעת החזור”** (or “גם לנסיעת ההלוך” on a return page), **off** by default, with the partner's time and price: “חזור ב־17:30 · ₪15”.
+- **Dates (recurring):** every date chip, chosen or not, booked or full, says how the partner stands that day: **“עם חזור”** where it can be booked, else **“החזור מלא”**, **“בלי חזור”** or **“רשומה לחזור”**. A date where this leg is bookable but the partner isn't (doesn't run, full, cancelled, departed, or she's already booked on it) **stays selectable**; choosing it books this leg only. **[Q5] decided: book what's possible.**
+- A card appears **under the stop choice and above the total** **while a chosen date has the partner running** (with room, or full). Its switch can be turned on only while a chosen date has room on the partner. When the chosen dates' partner is full, the switch is shown **disabled**. Choosing dates updates it at once; whenever it can't be turned on, it turns off, so it's off again when it can.
+- Switch **“להירשם גם לנסיעת החזור”** (or “גם לנסיעת ההלוך” on a return page), **off** by default, with the partner's time (on the first chosen date with room, else the first it runs on) and price: “חזור ב־17:30 · ₪15”.
 - On, it opens the partner's own **pickup and drop-off choice** (same component as the leg's). Defaults: the partner stop whose name matches the stop she picked on this leg the other way round (her drop-off here → pickup there, and vice versa); otherwise the first.
-- **One-time ride:** a single date, so no chips; the card is shown only when the partner is available on it.
-- **Dates (recurring):** with the switch on, each date chip also shows the partner on that date. A date where this leg is bookable but the partner isn't (doesn't run, full, cancelled, departed, or she's already booked on it) **stays selectable** and says so on the chip: **“בלי חזור”**, **“החזור מלא”**, **“רשומה לחזור”** — choosing it books this leg only. **[Q5] decided: book what's possible.**
+- **One-time ride:** a single date, so no chips; the card is shown when the partner runs on it, and its switch is enabled only when the partner has room.
 - **Before she submits**, the summary says what will be booked, so nothing is a surprise: “הלוך וחזור ב־3 ימים · רק הלוך ב־1 יום (ג׳ 3.12 — החזור מלא)”.
 - **Total:** the sum of what will actually be booked: each chosen date's leg price, plus the partner's price on the dates the partner is available.
 - **Button:** “הרשמה להלוך וחזור” / “הרשמה ל־N ימים”.
@@ -173,7 +174,7 @@ When the ride has a partner that's available on at least one of the dates shown,
   - Everything booked: my rides with **“הנסיעות נוספו לנסיעות שלי”** (today's “הנסיעה נוספה לנסיעות שלי” stays when only one booking was made).
   - Something failed (a seat taken in the meantime): she stays on the page with a list of what was and wasn't booked, per date and leg, e.g. “נרשמת ל־5 מתוך 6 נסיעות. לא נרשמת ל: ג׳ 3.12 חזור — הנסיעה התמלאה”. As in C4, the successful ones stay booked; she can cancel any of them in my rides.
 - **Already booked on this leg:** booked dates show “רשומה” (or “את רשומה לנסיעה”) as today. When on at least one of them the partner is available and she isn't booked on it, a link **“להרשמה גם לנסיעת החזור ←”** (or “ההלוך”) opens the partner's ride page at the first such date. Booking the partner alone is the ordinary C3/C4 flow.
-- **Her own ride (B6):** the card is shown, disabled.
+- **Her own ride (B6):** the chips as above; the card is shown, disabled, when the partner runs on the date she's viewing.
 - The map shows this leg's stops; with the switch on, a second small map isn't added — the partner's stops are listed by name only (**keeps the page light**).
 
 ### 6.3 My rides (`/my-rides`)

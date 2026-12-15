@@ -51,31 +51,34 @@ async function RideDetailsView({ params, searchParams }: PageProps<"/ride/[id]">
 
   // The other leg of a return trip, on each date shown (docs/RETURN-TRIP-SPEC.md §6.2):
   // from the search for a recurring ride's dates, from get_ride for a single date.
-  const partnerStatus = (() => {
+  // Its time too, which can differ from one date to another.
+  const partnerDates = (() => {
     if (!partnerId || !ride.partner_leg) return null;
     const partnerBooked = bookedOn(partnerId);
     const status: Record<string, PartnerStatus> = {};
+    const times: Record<string, string> = {};
     if (dates.length > 1) {
       for (const day of dates) {
         const partnerDay = partnerDays.find((d) => d.ride_date === day.ride_date);
         status[day.ride_date] = partnerBooked.includes(day.ride_date) ? "booked" : !partnerDay ? "none" : partnerDay.seats_left <= 0 ? "full" : "open";
+        if (partnerDay) times[day.ride_date] = partnerDay.out_time;
       }
     } else {
       status[date] = ride.partner_my_booking_id ? "booked" : !ride.partner_available ? "none" : (ride.partner_seats_left ?? 0) <= 0 ? "full" : "open";
+      if (ride.partner_time) times[date] = ride.partner_time;
     }
-    return status;
+    return { status, times };
   })();
-  const partner =
-    partnerStatus && Object.values(partnerStatus).includes("open")
-      ? {
-          routeId: partnerId!,
-          leg: ride.partner_leg!,
-          time: ride.partner_time ?? "",
-          price: ride.partner_price ?? 0,
-          stops: partnerStops,
-          status: partnerStatus,
-        }
-      : null;
+  // Whenever the ride has a return trip: every date tile says how it stands that day.
+  const partner = partnerDates
+    ? {
+        routeId: partnerId!,
+        leg: ride.partner_leg!,
+        price: ride.partner_price ?? 0,
+        stops: partnerStops,
+        ...partnerDates,
+      }
+    : null;
 
   const full = ride.seats_left <= 0;
   // The driver can open her own ride to see it as passengers do, but not book it.

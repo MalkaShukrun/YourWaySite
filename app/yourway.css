@@ -360,6 +360,21 @@ input[type="time"] { direction: ltr; }
 .activity-stops { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .activity-stops .registered-stops { margin-top: 0; padding-top: 0; border-top: 0; }
 .activity-row .inline-driver-contact { align-items: flex-end; }
+/* My rides: the same columns in every row, so the rows line up as a table
+   whatever their text. While the card is narrower than 1000px, the cancel
+   button goes under the driver's details; from 1000px it takes a fifth
+   column of its own, at the far end, left empty in rows without one (a ride
+   the driver cancelled, the history). */
+.panel:has(> .booking-row) { container-type: inline-size; }
+.activity-row.booking-row { column-gap: 24px; }
+.booking-row > .row-actions { min-width: 0; flex-direction: column; align-items: flex-start; gap: 10px; }
+@container (min-width: 1000px) {
+  .activity-row.booking-row { grid-template-columns: minmax(0, .9fr) minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.3fr) 10rem; }
+  .booking-row > .row-actions { display: contents; }
+  .booking-row > .row-actions > .btn-cancel { grid-column: 5; justify-self: end; }
+}
+.booking-row .inline-driver-contact { max-width: 100%; }
+.booking-row .inline-driver-contact a { white-space: normal; overflow-wrap: anywhere; }
 .activity-row > .paid-pill { justify-self: start; }
 /* Payments: driver details third, the paid toggle at the far end. */
 .payment-row { padding-inline: 41px; } /* lines up with .payment-summary's inner edge (24px margin + 17px padding) */
@@ -367,7 +382,7 @@ input[type="time"] { direction: ltr; }
 .payment-row > .paid-pill { grid-column: 4; justify-self: end; }
 .activity-date, .activity-route > div { display: flex; flex-direction: column; }
 .activity-date strong { font-size: 19px; }
-.activity-date span, .activity-route span { color: #59665F; font-size: 16px; }
+.activity-date span, .activity-route > div > span { color: #59665F; font-size: 16px; }
 .activity-date.payment-date strong { font-size: 18px; line-height: 1.2; }
 .activity-date.payment-date span { font-size: 16px; margin-top: 4px; }
 .activity-route { display: flex; gap: 11px; align-items: center; color: var(--green); }
@@ -527,7 +542,11 @@ fieldset.editor-section { min-width: 0; margin: 0; border-top: 0; border-inline:
 /* ── Return trips (docs/RETURN-TRIP-SPEC.md) ── */
 .trip-tags { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .trip-type.leg, .ride-chip.leg { color: var(--green-dark); background: var(--lime); border-color: transparent; font-weight: 700; }
-.activity-route strong .trip-type.leg { margin-right: 8px; padding: 1px 8px; font-size: 14px; vertical-align: middle; }
+.activity-route-meta .trip-type.leg { padding: 1px 8px; font-size: 14px; }
+/* In a list row: the origin on one line, "← destination" under it; the leg
+   tag beside the price. */
+.activity-route .group-name { flex-direction: column; row-gap: 2px; }
+.activity-route .activity-route-meta { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
 .route-card-body p.route-partner { color: var(--green); font-weight: 700; }
 .route-pair-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .link-route-panel { flex-basis: 100%; display: flex; flex-direction: column; gap: 9px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #F8FAF9; }
@@ -786,7 +805,7 @@ fieldset.editor-section { min-width: 0; margin: 0; border-top: 0; border-inline:
   .daily-route-preview { margin: 14px; grid-template-columns: 1fr; }
   .daily-map .large-map { height: 230px; min-height: 0; }
   .routes-grid { grid-template-columns: 1fr; }
-  .activity-row { grid-template-columns: 1fr auto; gap: 12px; }
+  .activity-row, .activity-row.booking-row { grid-template-columns: 1fr auto; gap: 12px; }
   .activity-route { grid-row: 2; }
   .activity-row > .row-actions { grid-column: 2; grid-row: 1 / 3; }
   .activity-row.alert-row { grid-template-columns: 1fr auto; }

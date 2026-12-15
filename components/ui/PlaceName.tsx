@@ -20,13 +20,16 @@ export function PlaceName({ name, inline = false }: { name: string; inline?: boo
   );
 }
 
-// "origin ← destination", each place on one line.
+// "origin ← destination", each place on one line. The arrow stays with the
+// destination, so a narrow box never leaves it on a line of its own.
 export function GroupName({ origin, destination }: { origin: string; destination: string }) {
   return (
     <bdi className="group-name" dir="rtl">
-      <PlaceName name={origin} inline />
-      {" ← "}
-      <PlaceName name={destination} inline />
+      <PlaceName name={origin} inline />{" "}
+      <span className="group-name-to">
+        {"← "}
+        <PlaceName name={destination} inline />
+      </span>
     </bdi>
   );
 }

@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./support/fixtures";
-import { rideDay, type Seed, type User } from "../integration/support/seed";
+import { rideDay, rideDayAfter, weekdayOf, type Seed, type User } from "../integration/support/seed";
+import { formatShortRideDate } from "@/lib/utils/dates";
 import { choose, chooseTime, confirmDialog, openForm, toast } from "./support/ui";
 
 // Return trips (docs/RETURN-TRIP-SPEC.md): the driver publishes a ride with
@@ -229,9 +230,8 @@ test.describe("the passenger (spec §6)", () => {
 
     const date = rideDay(1);
     await page.goto(`/ride/${out.id}?date=${date}`);
+    // How the switch shows and when it can be used: the test below.
     const both = page.getByRole("switch", { name: /להירשם גם לנסיעת החזור/ });
-    await expect(both).not.toBeChecked();
-    await expect(page.locator(".partner-booking")).toContainText("חזור ב־17:30 · ₪12");
     await both.check();
     await expect(page.getByRole("heading", { name: "בחרי תחנת איסוף בנסיעת החזור" })).toBeVisible();
     await expect(page.locator(".partner-summary")).toContainText("הלוך וחזור ביום אחד");
@@ -254,5 +254,71 @@ test.describe("the passenger (spec §6)", () => {
     await dialog.getByRole("button", { name: "כן, לבטל" }).click();
     await expect(toast(page, "ההרשמה בוטלה")).toBeVisible();
     await expect(page.locator(".booking-row").filter({ hasText: groups.origin.split(",")[0] })).toHaveCount(0);
+  });
+
+  // Every date tile says how the return stands that day: "עם חזור", "החזור מלא"
+  // or "בלי חזור", chosen or not. The switch to book it too shows while a chosen
+  // date has it running, can be turned on only while one has room, and starts
+  // off again whenever it can't.
+  test("shows the return on every date, and offers it only for a chosen date it has room on", async ({ page, seed, signIn }) => {
+    const groups = await groupsBothWays(seed);
+    const driver = await seed.user("Driver");
+    const withReturn = rideDay(1);
+    const fullReturn = rideDayAfter(withReturn);
+    const without = rideDayAfter(fullReturn);
+    // The return runs on two weekdays, with one seat, taken on the second.
+    const out = await seed.route(driver, { kind: "recurring", time: "07:00", groupId: groups.there, price: 15 });
+    const ret = await seed.route(driver, {
+      kind: "recurring",
+      time: "17:30",
+      groupId: groups.back,
+      price: 12,
+      seats: 1,
+      weekdays: [weekdayOf(withReturn), weekdayOf(fullReturn)],
+    });
+    const { error } = await driver.db.rpc("link_routes", { p_route_id: out.id, p_other_route_id: ret.id });
+    if (error) throw error;
+    expect((await seed.book(await seed.user("Other"), ret, fullReturn)).error).toBeNull();
+    await signIn(page, await seed.user("Passenger"));
+
+    const tiles = page.locator(".trip-dates > *");
+    const tile = (date: string) => tiles.filter({ hasText: formatShortRideDate(date) });
+    const note = (date: string) => tile(date).locator(".partner-note");
+    const both = page.getByRole("switch", { name: /להירשם גם לנסיעת החזור/ });
+
+    // A date without the return: every tile still says how it stands, but nothing to switch on.
+    await page.goto(`/ride/${out.id}?date=${without}`);
+    await expect(tile(without)).toHaveAttribute("aria-pressed", "true");
+    await expect(note(without)).toHaveText("בלי חזור");
+    await expect(note(withReturn)).toHaveText("עם חזור");
+    await expect(note(fullReturn)).toHaveText("החזור מלא");
+    await expect(tiles.locator(".partner-note")).toHaveCount(await tiles.count());
+    await expect(both).toHaveCount(0);
+
+    // A date whose return is full: the switch shows, but can't be turned on.
+    await tile(fullReturn).click();
+    await expect(both).toBeDisabled();
+    await expect(both).not.toBeChecked();
+
+    // A date with room on the return: the switch can be turned on.
+    await tile(withReturn).click();
+    await expect(both).toBeEnabled();
+    await expect(page.locator(".partner-booking")).toContainText("חזור ב־17:30 · ₪12");
+    await both.check();
+    await expect(page.getByRole("heading", { name: "בחרי תחנת איסוף בנסיעת החזור" })).toBeVisible();
+    await expect(note(withReturn)).toHaveText("עם חזור");
+
+    // Leaving only the full one: disabled again, and the choice is gone.
+    await tile(withReturn).click();
+    await expect(both).toBeDisabled();
+    await expect(both).not.toBeChecked();
+    await expect(page.getByRole("heading", { name: "בחרי תחנת איסוף בנסיעת החזור" })).toHaveCount(0);
+
+    // Only dates without the return: no switch at all; back with room, it starts off.
+    await tile(fullReturn).click();
+    await expect(both).toHaveCount(0);
+    await tile(withReturn).click();
+    await expect(both).toBeEnabled();
+    await expect(both).not.toBeChecked();
   });
 });

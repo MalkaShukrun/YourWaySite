@@ -19,10 +19,10 @@ export type PartnerStatus = "open" | "none" | "full" | "booked";
 type Partner = {
   routeId: string;
   leg: Leg;
-  time: string;
   price: number;
   stops: Stop[];
   status: Record<string, PartnerStatus>; // by date, for each date shown
+  times: Record<string, string>; // its departure by date, where it runs
 };
 
 type Props = {
@@ -36,7 +36,7 @@ type Props = {
   ownRide?: boolean; // the driver viewing her own ride: shown, but nothing can be booked
   days: RideSummary[]; // the route's upcoming dates; several for a recurring ride
   bookedDates: string[]; // dates of this route the user is already booked on
-  partner?: Partner | null; // the other leg of its return trip, when it can be booked on a date shown
+  partner?: Partner | null; // the other leg of its return trip, when the ride has one
 };
 
 // "ביום אחד" / "ב־3 ימים".
@@ -44,8 +44,10 @@ const onDays = (n: number) => (n === 1 ? "ביום אחד" : `ב־${n} ימים`
 
 // Day selection (several days of a recurring ride at once), stop selection and
 // one-click booking (SRS §4.2), with the route map below. A leg of a return
-// trip offers its partner too: its own stops, and on each chosen date where it
-// can be booked, a second booking (docs/RETURN-TRIP-SPEC.md §6.2).
+// trip says on every date tile how its partner stands that day ("עם חזור",
+// "החזור מלא"…), and while a chosen date has the partner running, offers it
+// too — enabled only where it has room: its own stops, and on each chosen date
+// where it can be booked, a second booking (docs/RETURN-TRIP-SPEC.md §6.2).
 export function BookingForm({ routeId, date, price, stops, canBook, blockedReason, alreadyBooked, ownRide = false, days, bookedDates, partner }: Props) {
   const pickups = stops.filter((s) => s.kind === "pickup");
   const dropoffs = stops.filter((s) => s.kind === "dropoff");
@@ -59,24 +61,39 @@ export function BookingForm({ routeId, date, price, stops, canBook, blockedReaso
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
 
-  const toggleDate = (day: string) =>
-    setDates((current) => (current.includes(day) ? current.filter((d) => d !== day) : [...current, day].sort()));
+  const statusOf = (day: string): PartnerStatus => partner?.status[day] ?? "none";
+  // The partner can be booked that day: it runs, and has room.
+  const hasRoom = (day: string) => statusOf(day) === "open";
+  const opensPartner = (chosen: string[]) => chosen.some(hasRoom);
+
+  // Choosing dates where the partner can't be booked takes its switch away (or
+  // leaves it disabled, where it's full), and its choice with it: it starts off
+  // again when it can be turned on.
+  const toggleDate = (day: string) => {
+    const next = dates.includes(day) ? dates.filter((d) => d !== day) : [...dates, day].sort();
+    setDates(next);
+    if (!opensPartner(next)) setWithPartner(false);
+  };
 
   // Names from the page's own leg: on the outbound page the partner is "חזור".
   const partnerName = partner ? legLabel(partner.leg) : "";
   const thisName = partner ? legLabel(partner.leg === "out" ? "return" : "out") : "";
-  const statusOf = (day: string): PartnerStatus => partner?.status[day] ?? "none";
+  // How the partner stands on a date, as every date tile says it, chosen or not.
   const partnerNote = (status: PartnerStatus) =>
     status === "none" ? `בלי ${partnerName}` : status === "full" ? `ה${partnerName} מלא` : status === "booked" ? `רשומה ל${partnerName}` : `עם ${partnerName}`;
-  // A date of this leg she can still pick: not booked, not full.
-  const openDays = pickDays
-    ? days.filter((d) => !bookedDates.includes(d.ride_date) && d.seats_left > 0).map((d) => d.ride_date)
-    : canBook && !alreadyBooked ? [date] : [];
-  const offerPartner = Boolean(partner) && openDays.some((d) => statusOf(d) === "open");
+  // The switch shows while a chosen date has the partner running, open or full;
+  // it can be turned on only while one has room. The driver previewing her own
+  // ride sees it, disabled, for the date she's viewing.
+  const runs = (day: string) => hasRoom(day) || statusOf(day) === "full";
+  const showPartner = Boolean(partner) && (ownRide ? runs(date) : dates.some(runs));
+  const offerPartner = !ownRide && opensPartner(dates);
   const partnerOn = offerPartner && withPartner;
-  const partnerDates = partnerOn ? dates.filter((d) => statusOf(d) === "open") : [];
+  const partnerDates = partnerOn ? dates.filter(hasRoom) : [];
+  // The partner's time on the switch: that of the first chosen date it can be
+  // booked on, else the first it runs on.
+  const switchDay = ownRide ? date : dates.find(hasRoom) ?? dates.find(runs) ?? date;
   // Booked on this leg, with the partner still open that day: a link to book it alone.
-  const partnerOnly = partner && bookedDates.find((d) => statusOf(d) === "open");
+  const partnerOnly = partner && bookedDates.find(hasRoom);
 
   const turnPartner = (on: boolean) => {
     setWithPartner(on);
@@ -136,7 +153,7 @@ export function BookingForm({ routeId, date, price, stops, canBook, blockedReaso
             booked={bookedDates}
             onToggle={toggleDate}
             disabled={ownRide}
-            partnerNote={partnerOn ? (day) => partnerNote(statusOf(day)) : undefined}
+            partnerNote={partner ? (day) => partnerNote(statusOf(day)) : undefined}
           />
         </section>
       )}
@@ -153,19 +170,19 @@ export function BookingForm({ routeId, date, price, stops, canBook, blockedReaso
         </div>
         <StopOptions className="dropoff-options" stops={dropoffs} selected={dropoffId} onSelect={setDropoffId} hint="תחנת הורדה" />
 
-        {partner && (offerPartner || ownRide) && (
+        {partner && showPartner && (
           <div className="partner-booking">
             <label className="return-switch">
               <input
                 type="checkbox"
                 role="switch"
                 checked={partnerOn}
-                disabled={ownRide}
+                disabled={!offerPartner}
                 onChange={(event) => turnPartner(event.target.checked)}
               />
               <span>
                 להירשם גם לנסיעת ה{partnerName}
-                <small><Repeat {...iconProps} size={15} /> {partnerName} ב־{formatTime(partner.time)} · {formatPrice(partner.price)}</small>
+                <small><Repeat {...iconProps} size={15} /> {partnerName} ב־{formatTime(partner.times[switchDay] ?? "")} · {formatPrice(partner.price)}</small>
               </span>
             </label>
             {partnerOn && (
@@ -254,7 +271,7 @@ export function BookingForm({ routeId, date, price, stops, canBook, blockedReaso
 }
 
 // The route's dates as toggles. Full days and days already booked can't be picked.
-// With the other leg on, each also says whether it's booked too that day.
+// A leg of a return trip says on every tile how the other leg stands that day.
 function DayOptions({
   days,
   selected,
@@ -276,16 +293,22 @@ function DayOptions({
         const label = formatShortRideDate(day.ride_date);
         const isBooked = booked.includes(day.ride_date);
         const full = day.seats_left <= 0;
+        const note = partnerNote?.(day.ride_date);
+        const noteText = note && <small className="partner-note">{note}</small>;
         if (isBooked || full) {
           const detail = isBooked ? "רשומה" : "מלאה";
           return (
-            <span key={day.ride_date} className="is-full" aria-label={`${formatRideDate(day.ride_date)}, ${isBooked ? "את רשומה" : "הנסיעה מלאה"}`}>
+            <span
+              key={day.ride_date}
+              className="is-full"
+              aria-label={`${formatRideDate(day.ride_date)}, ${isBooked ? "את רשומה" : "הנסיעה מלאה"}${note ? `, ${note}` : ""}`}
+            >
               {label}<small>{detail}</small>
+              {noteText}
             </span>
           );
         }
         const isSelected = selected.includes(day.ride_date);
-        const note = partnerNote?.(day.ride_date);
         return (
           <button
             key={day.ride_date}
@@ -297,7 +320,7 @@ function DayOptions({
             onClick={() => onToggle(day.ride_date)}
           >
             {label}<small>{day.seats_left} פנויים</small>
-            {note && <small className="partner-note">{note}</small>}
+            {noteText}
           </button>
         );
       })}
