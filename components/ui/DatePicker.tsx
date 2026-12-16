@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
+  addDays,
   addMonths,
   eachDayOfInterval,
   endOfMonth,
@@ -55,7 +56,16 @@ export function DatePicker({
 }: Props) {
   const { open, setOpen, ref } = usePopover();
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const focusDay = useRef<string | null>(null); // the day to move focus to once it is drawn
   const [month, setMonth] = useState(() => startOfMonth(parseISO(value || min || today)));
+
+  useEffect(() => {
+    if (!open || !focusDay.current) return;
+    const day = focusDay.current;
+    focusDay.current = null;
+    gridRef.current?.querySelector<HTMLElement>(`[data-day="${day}"]`)?.focus();
+  });
 
   const days = eachDayOfInterval({
     start: startOfWeek(month, { weekStartsOn: 0 }),
@@ -63,10 +73,42 @@ export function DatePicker({
   });
   const canGoBack = !min || month > startOfMonth(parseISO(min));
   const text = value ? (display ?? format(parseISO(value), "d בMMMM yyyy", { locale: he })) : placeholder;
+  const isDisabled = (day: string) => Boolean(min && day < min);
+  // The one day Tab stops on (the arrows reach the rest): the chosen day if
+  // it is in this month, else today, else the month's first day she can pick.
+  const inMonth = days.map((date) => format(date, "yyyy-MM-dd")).filter((day) => isSameMonth(parseISO(day), month) && !isDisabled(day));
+  const tabDay = [value, today].find((day) => inMonth.includes(day)) ?? inMonth[0];
 
   function toggle() {
-    if (!open) setMonth(startOfMonth(parseISO(value || min || today)));
+    if (!open) {
+      const start = value || min || today;
+      setMonth(startOfMonth(parseISO(start)));
+      focusDay.current = start;
+    }
     setOpen(!open);
+  }
+
+  // Arrows move by a day or a week (in a right-to-left calendar ← is the next
+  // day), Home and End to the week's ends, PageUp and PageDown by a month.
+  function onDayKeyDown(event: KeyboardEvent<HTMLButtonElement>, day: string) {
+    const date = parseISO(day);
+    const targets: Record<string, () => Date> = {
+      ArrowLeft: () => addDays(date, 1),
+      ArrowRight: () => addDays(date, -1),
+      ArrowDown: () => addDays(date, 7),
+      ArrowUp: () => addDays(date, -7),
+      Home: () => startOfWeek(date, { weekStartsOn: 0 }),
+      End: () => endOfWeek(date, { weekStartsOn: 0 }),
+      PageUp: () => addMonths(date, -1),
+      PageDown: () => addMonths(date, 1),
+    };
+    const target = targets[event.key];
+    if (!target) return;
+    event.preventDefault();
+    let next = format(target(), "yyyy-MM-dd");
+    if (isDisabled(next)) next = min!;
+    focusDay.current = next;
+    setMonth(startOfMonth(parseISO(next)));
   }
 
   // The day's button goes with the calendar: focus back on the field, so the
@@ -117,11 +159,11 @@ export function DatePicker({
             </button>
           </div>
 
-          <div className="calendar-grid">
+          <div className="calendar-grid" ref={gridRef}>
             {WEEKDAY_LETTERS.map((letter) => <span key={letter} className="calendar-weekday">{letter}</span>)}
             {days.map((date) => {
               const day = format(date, "yyyy-MM-dd");
-              const disabled = Boolean(min && day < min);
+              const disabled = isDisabled(day);
               const selected = selectedDays ? selectedDays.includes(day) : day === value;
               const classes = [
                 selected && "selected",
@@ -133,10 +175,13 @@ export function DatePicker({
                   key={day}
                   type="button"
                   className={classes}
+                  data-day={day}
+                  tabIndex={day === tabDay ? 0 : -1}
                   disabled={disabled}
                   aria-pressed={selected}
                   aria-label={format(date, "EEEE, d בMMMM yyyy", { locale: he })}
                   onClick={() => pick(day)}
+                  onKeyDown={(event) => onDayKeyDown(event, day)}
                 >
                   {format(date, "d")}
                 </button>

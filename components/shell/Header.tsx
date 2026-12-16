@@ -18,8 +18,8 @@ export function Header({ userSlot }: { userSlot: ReactNode }) {
     <header className="topbar">
       <div className="mobile-logo"><Logo /></div>
       <div className="role-switch" role="group" aria-label="בחירת מצב">
-        <Link href="/" className={mode === "passenger" ? "active" : ""}>אני הנוסעת</Link>
-        <Link href="/dashboard" className={mode === "driver" ? "active" : ""}>אני הנהגת</Link>
+        <Link href="/" className={mode === "passenger" ? "active" : ""} aria-current={mode === "passenger" ? "true" : undefined}>אני הנוסעת</Link>
+        <Link href="/dashboard" className={mode === "driver" ? "active" : ""} aria-current={mode === "driver" ? "true" : undefined}>אני הנהגת</Link>
       </div>
       <div className="header-actions"><Announcement mode={mode} compact /><ContactButton />{userSlot}</div>
     </header>
@@ -57,7 +57,6 @@ export function UserMenu({ name, initials }: { name: string; initials: string })
         onPointerDown={(event) => (pressedWith.current = event.pointerType)}
         onClick={onClick}
         aria-expanded={open}
-        aria-haspopup="true"
       >
         <div className="avatar avatar-sand">{initials}</div>
         <div>

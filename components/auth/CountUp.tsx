@@ -40,7 +40,8 @@ export function CountUp({ value }: { value: number }) {
   }, [value]);
 
   return (
-    <span ref={ref} aria-label={format.format(value)}>
+    <span ref={ref}>
+      <span className="sr-only">{format.format(value)}</span>
       <span aria-hidden="true">{format.format(shown)}</span>
     </span>
   );

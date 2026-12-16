@@ -5,6 +5,7 @@ import { Clock } from "lucide-react";
 import { signOutIdle } from "@/app/(auth)/login/actions";
 import { ACTIVITY_PING_MS, IDLE_LOGIN_PATH, IDLE_TIMEOUT_MS, IDLE_WARNING_MS } from "@/lib/auth/idle";
 import { iconProps } from "@/components/ui/icon";
+import { trapTab } from "@/components/ui/focusTrap";
 
 // The last input, shared by every tab of the site: activity in one keeps them
 // all signed in, and they all time out together.
@@ -123,7 +124,14 @@ export function IdleLogout() {
 
   return (
     <div className="modal-backdrop">
-      <div className="modal-card small-modal" role="alertdialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={textId}>
+      <div
+        className="modal-card small-modal"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={textId}
+        onKeyDown={(event) => trapTab(event, event.currentTarget)}
+      >
         <span className="modal-icon"><Clock {...iconProps} size={22} /></span>
         <h2 id={titleId}>עדיין כאן?</h2>
         <p id={textId}>

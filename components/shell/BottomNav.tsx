@@ -15,11 +15,12 @@ export function BottomNav({ isAdmin }: { isAdmin: boolean }) {
     : [...passengerNavItems, alertsNavItem, profileNavItem];
 
   return (
-    <nav className="bottom-nav" style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)` }}>
+    <nav className="bottom-nav" aria-label="ניווט תחתון" style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)` }}>
       {items.map(({ href, shortLabel, icon, mobileIcon }) => {
         const Icon = mobileIcon ?? icon;
+        const active = isNavItemActive(pathname, href);
         return (
-          <Link key={href} href={href} className={isNavItemActive(pathname, href) ? "active" : ""}>
+          <Link key={href} href={href} className={active ? "active" : ""} aria-current={active ? "page" : undefined}>
             <Icon {...iconProps} size={20} />
             <span>{shortLabel}</span>
           </Link>

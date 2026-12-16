@@ -52,7 +52,7 @@ test("the driver gets tomorrow's passenger by email", async ({ browser, page, se
 
   // The driver turns the email on, with a time that has already passed.
   await openEmailForm(page, dailyEmailSave);
-  await page.getByRole("button", { name: "כבוי", exact: true }).click();
+  await page.getByRole("button", { name: "מייל יומי לנהגות: כבוי" }).click();
   await chooseTime(page, "שעת השליחה", "00:00");
   await dailyEmailSave(page).click();
   await expect(toast(page, "ההגדרות נשמרו")).toBeVisible();

@@ -97,6 +97,27 @@ test.describe("terms of use", () => {
   });
 });
 
+// Every page as links, open to visitors, from the footer of every page.
+test.describe("site map", () => {
+  test("is linked from the footer and lists the site's pages", async ({ page }) => {
+    await page.goto("/login");
+    const footer = page.getByRole("contentinfo");
+    await footer.getByRole("link", { name: "מפת אתר" }).click();
+    await expect(page).toHaveURL(/\/site-map$/);
+    await expect(page.getByRole("heading", { level: 1, name: "מפת אתר" })).toBeVisible();
+    await expect(footer.getByRole("link", { name: "מפת אתר" })).toHaveAttribute("aria-current", "page");
+
+    const main = page.getByRole("main");
+    for (const section of ["מידע כללי", "אזור נוסעת", "אזור נהגת", "האזור האישי"]) {
+      await expect(main.getByRole("heading", { level: 2, name: section })).toBeVisible();
+    }
+    for (const [name, href] of [["הצהרת נגישות", "/accessibility"], ["הנסיעות שלי", "/my-rides"], ["המסלולים שלי", "/routes"], ["הפרופיל שלי", "/profile"]]) {
+      await expect(main.getByRole("link", { name, exact: true })).toHaveAttribute("href", href);
+    }
+    await expect(main.getByRole("link", { name: "ניהול קבוצות" })).toHaveCount(0);
+  });
+});
+
 test.describe("signed-out redirects (spec A2)", () => {
   for (const path of ["/", "/my-rides", "/alerts", "/payments", "/dashboard", "/routes", "/routes/new", "/profile", "/admin/groups", "/ride/00000000-0000-4000-8000-000000000000?date=2030-01-01"]) {
     test(`${path} sends visitors to sign-in`, async ({ page }) => {

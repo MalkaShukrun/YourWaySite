@@ -4,7 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { publicOrigin } from "@/lib/auth/public-origin";
 import { ACTIVE_COOKIE, IDLE_LOGIN_PATH, SERVER_IDLE_TIMEOUT_MS, isSessionCookie } from "@/lib/auth/idle";
 
-const PUBLIC_PATHS = ["/login", "/auth", "/privacy", "/terms", "/sitemap.xml", "/robots.txt"];
+const PUBLIC_PATHS = ["/login", "/auth", "/privacy", "/terms", "/accessibility", "/site-map", "/sitemap.xml", "/robots.txt"];
 
 // Refreshes the Supabase session cookie on every request, sends signed-out
 // visitors to /login and signs out users idle too long. Role checks (admin) happen on the server

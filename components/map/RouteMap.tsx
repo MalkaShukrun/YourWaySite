@@ -31,7 +31,7 @@ export default function RouteMap({ stops, selectedIds = [], legend = true }: { s
     );
 
   return (
-    <div className="large-map route-map" dir="ltr">
+    <div className="large-map route-map" dir="ltr" role="region" aria-label="מפת המסלול">
       <MapContainer key={mapKey} bounds={bounds} scrollWheelZoom={false} style={{ height: "100%", width: "100%" }}>
         <MapTiles />
         <FitWhenResized bounds={bounds} />

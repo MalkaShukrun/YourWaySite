@@ -11,8 +11,9 @@ import { useShellPathname } from "./useShellPathname";
 
 function NavLink({ item, pathname }: { item: NavItem; pathname: string }) {
   const Icon = item.icon;
+  const active = isNavItemActive(pathname, item.href);
   return (
-    <Link href={item.href} className={`nav-item ${isNavItemActive(pathname, item.href) ? "active" : ""}`}>
+    <Link href={item.href} className={`nav-item ${active ? "active" : ""}`} aria-current={active ? "page" : undefined}>
       <Icon {...iconProps} size={20} />
       <span>{item.label}</span>
     </Link>

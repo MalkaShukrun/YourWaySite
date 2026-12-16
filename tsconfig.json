@@ -43,7 +43,11 @@
     ".next-build-claude/types/**/*.ts",
     ".next-build-claude/dev/types/**/*.ts",
     ".next-e2e-alerts/types/**/*.ts",
-    ".next-e2e-alerts/dev/types/**/*.ts"
+    ".next-e2e-alerts/dev/types/**/*.ts",
+    ".next-e2e-footer/types/**/*.ts",
+    ".next-e2e-footer/dev/types/**/*.ts",
+    ".next-shot-claude/types/**/*.ts",
+    ".next-shot-claude/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

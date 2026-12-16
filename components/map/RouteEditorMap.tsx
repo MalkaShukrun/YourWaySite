@@ -40,7 +40,7 @@ export default function RouteEditorMap({ stops, area, fixedIds, placing, onPlace
   const numberOf = (index: number) => stops.slice(0, index + 1).filter((s) => s.kind === stops[index].kind).length;
 
   return (
-    <div className={`large-map route-map ${placing ? "is-adding" : ""}`} dir="ltr">
+    <div className={`large-map route-map ${placing ? "is-adding" : ""}`} dir="ltr" role="region" aria-label="מפת המסלול">
       <MapContainer
         key={mapKey}
         {...(startBounds ? { bounds: startBounds } : { center: DEFAULT_CENTER, zoom: 11 })}

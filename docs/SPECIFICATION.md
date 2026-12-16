@@ -114,9 +114,26 @@ Every action that cancels, removes or deletes something saved uses one button an
   - The buttons that close the add-passenger form and the link panel are “סגירה”.
   - The button that backs out of the replace-guest question (D5), and of the route editor's “להחליף את התחנות ששינית?”, is “חזרה”.
 
+### Keyboard and screen readers
+
+The site aims at Israeli Standard 5568, level AA; the public accessibility statement (`/accessibility`) says what is in place. Every control works by keyboard alone, the same way wherever it appears:
+
+- **Every page** starts with the link “דילוג לתוכן הראשי”, the first Tab stop, which moves focus to the page's main content. Focus is always visible.
+- **Dropdown list** (e.g. the payments month, the ride type): ↓ or ↑ on the closed field opens it, with focus on the chosen option; ↓ ↑ move (going round at the ends), Home and End jump to the first and last; Enter or Space picks. Picking or Esc closes it and puts focus back on the field; Tab closes it and goes on to the next field.
+- **Searchable list** (groups, places): typing filters it; ↓ ↑ move, Enter picks, Esc closes; focus stays in the box.
+- **Date picker:** Enter, Space or ↓ opens the calendar, with focus on the chosen day (else the earliest day allowed, else today). ← is the next day and → the day before (the calendar reads right to left), ↓ ↑ a week, Home and End the ends of the week, PageDown and PageUp a month; days before the earliest allowed are skipped. Enter picks the day and closes it; Esc closes it. Either way focus goes back to the field.
+- **Time picker:** opens with focus on the hour; ↓ ↑ move within the hours or the minutes, ← → move between them, Home and End jump to the ends. Enter on an hour sets it and keeps the panel open; Enter on the minutes sets them and closes it. Esc closes it. Focus goes back to the field.
+- **Checkbox or switch** (the consent at sign-in, “יש גם נסיעת חזור”, “להירשם גם לנסיעת ה…”, the checkbox in a pop-up): Space or Enter ticks it; Enter never sends the form it's in.
+- **A choice of one** (pickup and drop-off stops, the route to link): one Tab stop, on the chosen option; the arrows move to the next or previous option and choose it, going round.
+- **In the search filters**, Enter on a closed place, date or time field runs the search, so there Space or ↓ opens it.
+- **Pop-ups** (confirmations, the contact form, the alert form, the admin's group and place forms): focus moves into the pop-up and stays inside it (Tab goes round); Esc closes it, and focus goes back to the button that opened it.
+- **The two windows that only their buttons close**, the new user's details (A1) and “עדיין כאן?” (A8): focus starts inside (on “שם מלא” / “כן, להישאר מחוברת”) and Tab goes round inside them.
+- **The user menu** opens and closes with Enter; Esc closes it and puts focus back on its button.
+- **Screen readers:** every field has a label and every button a name that includes its visible text; errors are written in words next to the field and read out; toasts and other notices are read out.
+
 ### Charges
 
-Nothing is processed in the app. A booking counts as a charge in the passenger's payments only when all of these hold: the booking is still active, the driver didn't cancel that date, and the ride has departed. Each passenger marks her own rides as paid or unpaid; the driver never sees these marks.
+Nothing is processed in the app. (The terms of use, §6, already set the rules for card payments through the site once they are added: a monthly charge per passenger for the rides she was booked on that departed, paid on in full to the driver. Until then, payment is between the driver and the passenger.) A booking counts as a charge in the passenger's payments only when all of these hold: the booking is still active, the driver didn't cancel that date, and the ride has departed. Each passenger marks her own rides as paid or unpaid; the driver never sees these marks.
 
 ### Ride lifecycle
 
@@ -126,13 +143,15 @@ Open for booking → Cancelled for this date → Shown as cancelled · never cha
 
 ## 3. Screens and where things appear
 
-*Every page except sign-in, the terms of use and the privacy policy requires a signed-in user with a completed profile. Signed-out visitors are sent to sign-in.*
+*Every page except sign-in, the terms of use, the privacy policy, the accessibility statement and the site map requires a signed-in user with a completed profile. Signed-out visitors are sent to sign-in.*
 
 | Screen | Address | Who | What it shows |
 |---|---|---|---|
 | Sign-in | `/login` | Anyone | Google sign-in, or a personal code for approved addresses (A6), consent to the terms of use and the privacy policy, site totals (members, and active routes (“מסלולים פעילים”) counted as on the admin page, migration 0049; refreshed hourly). Opens the onboarding window for new users. After an automatic sign-out it says she was signed out after 10 minutes without activity (A8). |
-| Terms of use | `/terms` | Anyone | The terms text, including the cancellation policy. |
+| Terms of use | `/terms` | Anyone | The terms text, including the cancellation policy, the driver's commitment that every ride she publishes meets regulation 84ב of the Traffic Regulations (shared rides), linked to its text on Nevo and quoted word for word in an appendix, and the rules for card payments through the site once they are added (§6 of the terms: not in the site yet). The site itself doesn't enforce the regulation's limits (four passengers, two rides a day, the price cap); the route editor allows up to 8 seats. |
 | Privacy policy | `/privacy` | Anyone | The policy text, including the mailing and messages section. |
+| Accessibility statement | `/accessibility` | Anyone | The accessibility statement required by the Service Accessibility Regulations (2013): the level the site aims at, what is in place (see “Keyboard and screen readers” in §2), known limitations (maps, Google sign-in), and how to report a problem (the support email and the “צרי קשר” form). Linked from the footer of every page. |
+| Site map | `/site-map` | Anyone | Every page as links, in sections: “מידע כללי” (sign-in, the accessibility statement, the privacy policy, the terms of use, the cancellation policy), “אזור נוסעת”, “אזור נהגת” (with “הוספת מסלול”) and “האזור האישי” (alerts, profile). The signed-in sections follow the menus, and a note says they open after signing in. Pages for one ride or route, and the admin pages, aren't listed. Linked from the footer of every page. |
 | Ride search | `/` | All | Greeting, the smart search box “חדש! חיפוש חכם ומהיר” with its arrow (C8) and, when it's focused, her recent searches under it (C9), filter bar (“מאיפה” and “לאן” with a swap button, date; departure from/until, ride type and the driver's name behind the filters icon; “ניקוי”; “חיפוש”), result cards for the next 7 days. Each recurring route appears as one card with a chip per date showing free seats. With no results, “עדכנו אותי כשתהיה נסיעה”; on a full card, “עדכנו אותי” (C10). |
 | Ride details and booking | `/ride/[id]?date=` | All | Day picker (recurring), pickup and drop-off choice, price total, booking button, route map, driver card (contact details only after booking), vehicle, note. |
 | My rides | `/my-rides` | Passenger | Tabs “נסיעות קרובות” (upcoming) and “היסטוריה” (past, newest first). Each row: time and date; the route, the origin on one line and “← destination” under it, then the “הלוך”/“חזור” tag of a return trip and the price; stops; driver contact; “ביטול ההרשמה”; and “הנהגת ביטלה את הנסיעה” when the driver cancelled. The rows share the same columns, so they line up as a table. From a 1000px-wide list the cancel button has a column of its own at the far end, left empty in rows without one; narrower, it sits under the driver's details. |

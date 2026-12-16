@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { EmailCodeSignIn } from "@/components/auth/EmailCodeSignIn";
+import { enterToggles } from "@/components/ui/checkbox";
 
 const CONSENT_ERROR = "יש לאשר את תנאי השימוש ומדיניות הפרטיות כדי להמשיך.";
 
@@ -43,6 +44,7 @@ export function SignInOptions() {
             setAccepted(event.target.checked);
             setError("");
           }}
+          onKeyDown={enterToggles}
         />
         <span>
           קראתי ואני מסכימה ל<Link href="/terms">תנאי השימוש</Link> ול<Link href="/privacy">מדיניות הפרטיות</Link>

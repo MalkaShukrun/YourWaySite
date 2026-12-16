@@ -14,9 +14,9 @@ import { FieldError } from "@/components/ui/FieldError";
 
 const EMPTY: ContactValues = { name: "", email: "", message: "" };
 
-// "צרי קשר" in the app's top bar, after sign-in: a small modal whose message
-// is emailed to support.
-export function ContactButton() {
+// "צרי קשר" in the app's top bar and footer, after sign-in: a small modal whose
+// message is emailed to support. `variant="link"` is the footer's plain-text look.
+export function ContactButton({ variant = "button" }: { variant?: "button" | "link" }) {
   const [open, setOpen] = useState(false);
   const [serverError, setServerError] = useState("");
   const [done, setDone] = useState(0);
@@ -43,9 +43,13 @@ export function ContactButton() {
 
   return (
     <>
-      <button type="button" className="btn btn-secondary contact-button" onClick={() => setOpen(true)}>
-        <Contact {...iconProps} size={18} /> <span>צרי קשר</span>
-      </button>
+      {variant === "link" ? (
+        <button type="button" className="footer-link-button" aria-haspopup="dialog" onClick={() => setOpen(true)}>צרי קשר</button>
+      ) : (
+        <button type="button" className="btn btn-secondary contact-button" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+          <Contact {...iconProps} size={18} /> <span>צרי קשר</span>
+        </button>
+      )}
 
       {/* Portaled to <body>: the top bar's backdrop-filter would otherwise
           trap the fixed backdrop inside the header. */}

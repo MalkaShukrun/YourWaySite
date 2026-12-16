@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { usePopover } from "./usePopover";
 import { pickSummary, toggleValue } from "./multiSelect";
@@ -27,27 +27,70 @@ export function Select(props: Props) {
   return props.searchable ? <Combobox {...props} /> : <ListSelect {...props} />;
 }
 
+// Keys in the open list move focus between its options; the option in focus is
+// the one Enter or Space picks.
+const LIST_KEYS: Record<string, (index: number, count: number) => number> = {
+  ArrowDown: (i, n) => (i + 1) % n,
+  ArrowUp: (i, n) => (i - 1 + n) % n,
+  Home: () => 0,
+  End: (_, n) => n - 1,
+};
+
+// Opening the list puts focus on the chosen option, and the arrow keys move it
+// (↓ or ↑ on the closed field opens it). Picking, or Escape, puts focus back on
+// the field; Tab leaves the list closed and goes on to the next field.
 function ListSelect({ value, options, onChange, label, icon, prefix, compact = false, note }: Props) {
   const { open, setOpen, ref } = usePopover();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const selected = options.find((o) => o.value === value) ?? options[0];
+
+  useEffect(() => {
+    if (!open) return;
+    const list = listRef.current;
+    (list?.querySelector<HTMLElement>('[aria-selected="true"]') ?? list?.querySelector<HTMLElement>('[role="option"]'))?.focus();
+  }, [open]);
+
+  function onTriggerKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+    if (open || (event.key !== "ArrowDown" && event.key !== "ArrowUp")) return;
+    event.preventDefault();
+    setOpen(true);
+  }
+
+  function onListKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === "Tab") {
+      // From the field, the browser's own Tab goes on to the field after it (the options aren't stops).
+      triggerRef.current?.focus();
+      return setOpen(false);
+    }
+    const move = LIST_KEYS[event.key];
+    if (!move) return;
+    event.preventDefault();
+    const items = [...(listRef.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])];
+    if (!items.length) return;
+    items[move(Math.max(0, items.indexOf(document.activeElement as HTMLElement)), items.length)].focus();
+  }
 
   return (
     <div className={`dropdown ${compact ? "compact" : ""} ${open ? "open" : ""}`} ref={ref}>
       <button
+        ref={triggerRef}
         className={`dropdown-trigger ${compact ? "" : "input-shell"}`}
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`${label}: ${selected?.label ?? ""}`}
         onClick={() => setOpen((o) => !o)}
+        onKeyDown={onTriggerKeyDown}
       >
         {icon}
-        {prefix && <small>{prefix}</small>}
+        {/* The space keeps "prefix value" two words for assistive tech; a flex box doesn't draw it. */}
+        {prefix && <><small>{prefix}</small>{" "}</>}
         <span>{selected?.label}</span>
         <ChevronDown className="icon dropdown-chevron" size={16} strokeWidth={1.8} />
       </button>
       {open && (
-        <div className="dropdown-options" role="listbox" aria-label={label}>
+        <div className="dropdown-options" role="listbox" aria-label={label} ref={listRef} onKeyDown={onListKeyDown}>
           {options.map((option) => {
             const isSelected = option.value === selected?.value;
             return (
@@ -55,11 +98,13 @@ function ListSelect({ value, options, onChange, label, icon, prefix, compact = f
                 key={option.value || "all"}
                 type="button"
                 role="option"
+                tabIndex={-1}
                 aria-selected={isSelected}
                 className={isSelected ? "selected" : ""}
                 onClick={() => {
                   onChange(option.value);
                   setOpen(false);
+                  triggerRef.current?.focus();
                 }}
               >
                 <span>{option.label}</span>

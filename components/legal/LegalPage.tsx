@@ -3,13 +3,18 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { iconProps } from "@/components/ui/icon";
+import { MAIN_CONTENT_ID, SkipLink } from "@/components/ui/SkipLink";
+import { SiteFooter } from "./SiteFooter";
 
-type Props = { title: string; updated: string; children: ReactNode };
+// `path`: the page's own address, marked as current in the footer.
+// `updated`: when the text last changed; left out on the site map.
+type Props = { title: string; updated?: string; path: string; children: ReactNode };
 
-// The frame of the public legal pages, linked from the login screen.
-export function LegalPage({ title, updated, children }: Props) {
+// The frame of the public legal pages, linked from the footer of every page.
+export function LegalPage({ title, updated, path, children }: Props) {
   return (
     <div className="legal-page">
+      <SkipLink />
       <header className="legal-header">
         <Logo />
         <Link className="back-link" href="/login">
@@ -17,11 +22,15 @@ export function LegalPage({ title, updated, children }: Props) {
         </Link>
       </header>
 
-      <main className="legal-card">
+      <main className="legal-card" id={MAIN_CONTENT_ID} tabIndex={-1}>
         <h1>{title}</h1>
-        <p className="legal-updated">עודכן לאחרונה: {updated}</p>
+        {updated && <p className="legal-updated">עודכן לאחרונה: {updated}</p>}
         {children}
       </main>
+
+      <div className="legal-footer">
+        <SiteFooter current={path} />
+      </div>
     </div>
   );
 }

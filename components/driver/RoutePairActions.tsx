@@ -6,6 +6,7 @@ import { linkRoutes, unlinkRoute } from "@/app/(app)/(driver)/actions";
 import { ConfirmAction, type ConfirmItem } from "@/components/ui/ConfirmAction";
 import { Toast } from "@/components/ui/Toast";
 import { iconProps } from "@/components/ui/icon";
+import { radioGroupKeyDown, radioTabIndex } from "@/components/ui/radioGroup";
 import { GroupName } from "@/components/ui/PlaceName";
 
 // One of her routes that can be linked to this one, as its card shows it.
@@ -34,12 +35,13 @@ export function LinkRouteButton({ routeId, candidates, preselected }: { routeId:
       ) : (
         <>
           <p>בחרי נסיעה לקישור:</p>
-          <div className="link-route-options" role="radiogroup" aria-label="נסיעה לקישור">
-            {candidates.map((c) => (
+          <div className="link-route-options" role="radiogroup" aria-label="נסיעה לקישור" onKeyDown={radioGroupKeyDown}>
+            {candidates.map((c, index) => (
               <button
                 key={c.id}
                 type="button"
                 role="radio"
+                tabIndex={radioTabIndex(chosen === c.id, index, candidates.some((x) => x.id === chosen))}
                 aria-checked={chosen === c.id}
                 className={chosen === c.id ? "selected" : ""}
                 onClick={() => setChosen(c.id)}

@@ -41,7 +41,7 @@ describe("signed-out visitors", () => {
     expect(locationOf(await updateSession(request("/routes?saved=1")))).toBe("http://localhost:3000/login");
   });
 
-  it.each(["/login", "/login?error=x", "/privacy", "/terms", "/auth/callback", "/sitemap.xml", "/robots.txt"])("can open %s", async (path) => {
+  it.each(["/login", "/login?error=x", "/privacy", "/terms", "/accessibility", "/site-map", "/auth/callback", "/sitemap.xml", "/robots.txt"])("can open %s", async (path) => {
     const response = await updateSession(request(path));
     expect(locationOf(response)).toBeNull();
   });

@@ -45,7 +45,14 @@ export function DailyEmailForm({ email, defaults }: Props) {
           <h3><Mail {...iconProps} size={20} /> מייל יומי לנהגות</h3>
           <span>רשימת הנוסעות של מחר, עם טלפון, דוא״ל ותחנת איסוף</span>
         </div>
-        <button type="button" className={`btn outlined ${enabled ? "btn-secondary" : "btn-ghost"}`} onClick={() => setValue("enabled", !enabled)}>
+        {/* Named by its subject and its visible state, so voice control finds it by what it shows. */}
+        <button
+          type="button"
+          className={`btn outlined ${enabled ? "btn-secondary" : "btn-ghost"}`}
+          aria-label={`מייל יומי לנהגות: ${enabled ? "פעיל" : "כבוי"}`}
+          aria-pressed={enabled}
+          onClick={() => setValue("enabled", !enabled)}
+        >
           {enabled ? "פעיל" : "כבוי"}
         </button>
       </div>
@@ -68,8 +75,9 @@ export function DailyEmailForm({ email, defaults }: Props) {
             <span id="daily-email-updates-label">מייל עדכון על שינוי ברשימת הנוסעות</span>
             <button
               type="button"
+              id="daily-email-updates-toggle"
               className={`btn outlined ${updates ? "btn-secondary" : "btn-ghost"}`}
-              aria-labelledby="daily-email-updates-label"
+              aria-labelledby="daily-email-updates-label daily-email-updates-toggle"
               aria-pressed={updates}
               onClick={() => setValue("updates", !updates)}
             >

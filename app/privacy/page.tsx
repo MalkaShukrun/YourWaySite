@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "מדיניות פרטיות", altern
 // Public page (no sign-in needed) — linked from the login screen.
 export default function PrivacyPolicyPage() {
   return (
-    <LegalPage title="מדיניות פרטיות" updated="נובמבר 2026">
+    <LegalPage title="מדיניות פרטיות" updated="נובמבר 2026" path="/privacy">
       <section>
         <h2>1. מבוא</h2>
         <p>

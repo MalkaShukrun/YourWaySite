@@ -12,6 +12,7 @@ import { DatePicker } from "@/components/ui/DatePicker";
 import { Select } from "@/components/ui/Select";
 import { TimePicker } from "@/components/ui/TimePicker";
 import { iconProps } from "@/components/ui/icon";
+import { enterToggles } from "@/components/ui/checkbox";
 import type { Leg as PairLeg, RideGroup } from "@/lib/rides/types";
 import type { EditableRoute } from "@/lib/driver/types";
 import { legLabel, reverseGroupOf, reversedStops } from "@/lib/driver/pairs";
@@ -277,16 +278,18 @@ export function RouteEditor({ groups, route, copyFrom, copyReturn, opposite, tod
             const fixed = isFixed(leg, field) || !editable;
             const placed = values[index]?.lat != null;
             const armed = placing?.leg === leg && placing.index === index;
+            const number = array.fields.slice(0, index + 1).filter((f) => f.kind === stopKind).length;
             return (
               <div
                 key={field.key}
                 className={fixed ? "is-fixed" : ""}
                 title={isFixed(leg, field) && !opposite ? "כבר נרשמו נוסעות לתחנה הזו, ולכן אי אפשר לשנות או למחוק אותה" : undefined}
               >
-                <span>{array.fields.slice(0, index + 1).filter((f) => f.kind === stopKind).length}</span>
+                <span aria-hidden="true">{number}</span>
                 {/* Read-only rather than disabled: a disabled input drops its value from the form. */}
                 <input
                   {...register(`${prefix}.${index}.label` as Path<RouteFormValues>)}
+                  aria-label={`${stopKind === "pickup" ? "תחנת איסוף" : "תחנת הורדה"} ${number}`}
                   placeholder="שם התחנה (לדוגמה: צומת ביג)"
                   maxLength={STOP_LABEL_MAX}
                   autoFocus={!field.label}
@@ -410,7 +413,7 @@ export function RouteEditor({ groups, route, copyFrom, copyReturn, opposite, tod
             <div className="field">
               <span className="field-label-hint">
                 מסלול נסיעה
-                <span className="hint" tabIndex={0} aria-label={ROUTE_HINT}>
+                <span className="hint" tabIndex={0} role="img" aria-label={ROUTE_HINT}>
                   <Info {...iconProps} size={16} />
                   <span className="hint-bubble" role="tooltip">{ROUTE_HINT}</span>
                 </span>
@@ -523,6 +526,7 @@ export function RouteEditor({ groups, route, copyFrom, copyReturn, opposite, tod
                           if (placing?.leg === "ret") setPlacing(null);
                         }
                       }}
+                      onKeyDown={enterToggles}
                     />
                     <span>יש גם נסיעת חזור</span>
                   </label>
@@ -531,7 +535,7 @@ export function RouteEditor({ groups, route, copyFrom, copyReturn, opposite, tod
                   <div className="field return-route">
                     <span className="field-label-hint">
                       מסלול נסיעה
-                      <span className="hint" tabIndex={0} aria-label={ROUTE_HINT}>
+                      <span className="hint" tabIndex={0} role="img" aria-label={ROUTE_HINT}>
                         <Info {...iconProps} size={16} />
                         <span className="hint-bubble" role="tooltip">{ROUTE_HINT}</span>
                       </span>

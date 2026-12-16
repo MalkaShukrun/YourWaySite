@@ -20,6 +20,8 @@ describe("sitemap", () => {
       "https://yourway.example.co.il/login",
       "https://yourway.example.co.il/privacy",
       "https://yourway.example.co.il/terms",
+      "https://yourway.example.co.il/accessibility",
+      "https://yourway.example.co.il/site-map",
     ]);
   });
 

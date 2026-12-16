@@ -6,13 +6,17 @@ import { Header, UserMenu } from "./Header";
 import { BottomNav } from "./BottomNav";
 import { IdleLogout } from "@/components/auth/IdleLogout";
 import { ToastHost } from "@/components/ui/Toast";
+import { SiteFooter } from "@/components/legal/SiteFooter";
+import { ContactButton } from "@/components/contact/ContactButton";
+import { MAIN_CONTENT_ID, SkipLink } from "@/components/ui/SkipLink";
 
-// The signed-in layout from the design: sidebar, top bar, mobile tab bar.
+// The signed-in layout from the design: sidebar, top bar, mobile tab bar, footer.
 // Menus read the URL and the user, so they stream in behind <Suspense>;
 // pages do their own auth checks (requireUser / requireAdmin).
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="app-shell">
+      <SkipLink />
       <Suspense fallback={<aside className="sidebar" />}>
         <Sidebar
           adminSlot={
@@ -32,7 +36,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             }
           />
         </Suspense>
-        {children}
+        <div id={MAIN_CONTENT_ID} tabIndex={-1}>{children}</div>
+        <SiteFooter contact={<ContactButton variant="link" />} />
       </div>
       <Suspense fallback={null}>
         <BottomNavForUser />

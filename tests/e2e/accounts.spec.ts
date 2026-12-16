@@ -85,7 +85,7 @@ test.describe("daily passenger email (spec D7)", () => {
     const updates = page.getByRole("button", { name: "מייל עדכון על שינוי ברשימת הנוסעות" });
 
     await openEmailForm(page, dailyEmailSave);
-    await page.getByRole("button", { name: "כבוי", exact: true }).click();
+    await page.getByRole("button", { name: "מייל יומי לנהגות: כבוי" }).click();
     await page.getByRole("button", { name: "שעת השליחה: 20:00" }).click();
     await page.getByRole("option", { name: "07" }).click();
     await page.getByRole("option", { name: "30" }).click();
@@ -98,7 +98,7 @@ test.describe("daily passenger email (spec D7)", () => {
     await page.reload();
     await expect(page.getByRole("button", { name: "שעת השליחה: 07:30" })).toBeVisible();
     await expect(updates).toHaveAttribute("aria-pressed", "true");
-    await page.getByRole("button", { name: "פעיל", exact: true }).click();
+    await page.getByRole("button", { name: "מייל יומי לנהגות: פעיל" }).click();
     await expect(page.getByRole("button", { name: "שעת השליחה: 07:30" })).toBeHidden();
     await dailyEmailSave(page).click();
     await expect.poll(saved).toEqual({ daily_email_enabled: false, daily_email_updates_enabled: true, daily_email_time: "07:30:00" });
@@ -348,7 +348,7 @@ test.describe("contact form", () => {
   test("checks the fields, and shows a general error when sending fails", async ({ page, seed, signIn }) => {
     await signIn(page, await seed.user("Asking"));
     await page.goto("/");
-    await page.getByRole("button", { name: "צרי קשר" }).click();
+    await page.getByRole("banner").getByRole("button", { name: "צרי קשר" }).click();
     const dialog = page.getByRole("dialog", { name: "צרי קשר" });
     await expect(dialog.getByLabel("שם")).toBeFocused();
 
@@ -366,12 +366,12 @@ test.describe("contact form", () => {
   test("closing throws the draft away", async ({ page, seed, signIn }) => {
     await signIn(page, await seed.user("Asking"));
     await page.goto("/");
-    await page.getByRole("button", { name: "צרי קשר" }).click();
+    await page.getByRole("banner").getByRole("button", { name: "צרי קשר" }).click();
     const dialog = page.getByRole("dialog", { name: "צרי קשר" });
     await dialog.getByLabel("שם").fill("רחל");
     await dialog.getByRole("button", { name: "סגירה" }).click();
     await expect(dialog).toHaveCount(0);
-    await page.getByRole("button", { name: "צרי קשר" }).click();
+    await page.getByRole("banner").getByRole("button", { name: "צרי קשר" }).click();
     await expect(dialog.getByLabel("שם")).toHaveValue("");
   });
 });

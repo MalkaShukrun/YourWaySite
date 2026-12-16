@@ -58,6 +58,11 @@ describe("sendContactMessage", () => {
     expect(await sendContactMessage(message)).toEqual({ error: "משהו השתבש. נסי שוב בעוד רגע." });
   });
 
+  it("shows a general error when Resend can't be reached", async () => {
+    fetchMock.mockRejectedValue(new TypeError("fetch failed"));
+    expect(await sendContactMessage(message)).toEqual({ error: "משהו השתבש. נסי שוב בעוד רגע." });
+  });
+
   it("shows a general error, without calling Resend, when no key is set", async () => {
     vi.stubEnv("RESEND_API_KEY", "");
     expect(await sendContactMessage(message)).toEqual({ error: "משהו השתבש. נסי שוב בעוד רגע." });

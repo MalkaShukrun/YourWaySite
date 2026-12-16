@@ -46,7 +46,7 @@ export function RideEmailsForm({ email, defaults }: Props) {
         <button
           type="button"
           className={`btn outlined ${enabled ? "btn-secondary" : "btn-ghost"}`}
-          aria-label="מיילים על הנסיעות שלי"
+          aria-label={`מיילים על הנסיעות שלי: ${enabled ? "פעיל" : "כבוי"}`}
           aria-pressed={enabled}
           onClick={() => setValue("enabled", !enabled)}
         >

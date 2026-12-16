@@ -5,6 +5,8 @@ import { createPortal } from "react-dom";
 import { CircleAlert } from "lucide-react";
 import { iconProps } from "@/components/ui/icon";
 import { showToast } from "@/components/ui/Toast";
+import { enterToggles } from "@/components/ui/checkbox";
+import { trapTab } from "@/components/ui/focusTrap";
 
 // Every action that cancels, removes or deletes something saved
 // (docs/CANCELLATION-SPEC.md): one button, shaped like "עריכה" with red text,
@@ -57,18 +59,7 @@ function ConfirmDialog({ verb, question, item, note, warning, checkbox, pending,
       event.preventDefault();
       event.stopPropagation();
       if (!pending) onBack();
-    } else if (event.key === "Tab") {
-      const focusable = [...(cardRef.current?.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled)") ?? [])];
-      if (!focusable.length) return event.preventDefault();
-      const [first, last] = [focusable[0], focusable[focusable.length - 1]];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
+    } else trapTab(event, cardRef.current);
   }
 
   return createPortal(
@@ -98,7 +89,7 @@ function ConfirmDialog({ verb, question, item, note, warning, checkbox, pending,
         )}
         {checkbox && (
           <label className="check-row">
-            <input type="checkbox" checked={checkbox.checked} disabled={pending} onChange={(event) => checkbox.onChange(event.target.checked)} />
+            <input type="checkbox" checked={checkbox.checked} disabled={pending} onChange={(event) => checkbox.onChange(event.target.checked)} onKeyDown={enterToggles} />
             <span>{checkbox.label}</span>
           </label>
         )}

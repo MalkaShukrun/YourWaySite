@@ -7,6 +7,8 @@ import { BrandTicket } from "@/components/auth/BrandTicket";
 import { SignInOptions } from "@/components/auth/SignInOptions";
 import { OnboardingModal } from "@/components/auth/OnboardingModal";
 import { SiteStats } from "@/components/auth/SiteStats";
+import { SiteFooter } from "@/components/legal/SiteFooter";
+import { MAIN_CONTENT_ID, SkipLink } from "@/components/ui/SkipLink";
 import { getCurrentUser, homePathFor, needsOnboarding } from "@/lib/auth/session";
 import { IDLE_REASON } from "@/lib/auth/idle";
 import { carIconProps, iconProps } from "@/components/ui/icon";
@@ -16,6 +18,7 @@ export const metadata: Metadata = { title: "התחברות", alternates: { canon
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <div className="auth-page">
+      <SkipLink />
       <span className="bsd">בס&quot;ד</span>
       <header className="landing-header">
         <Logo />
@@ -37,7 +40,8 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
         </ol>
       </section>
 
-      <div className="auth-form">
+      {/* The sign-in itself: where the skip link lands, past the brand panel. */}
+      <main className="auth-form" id={MAIN_CONTENT_ID} tabIndex={-1}>
         <div className="auth-card">
           <span className="mobile-auth-logo"><Logo /></span>
           <h1 className="mobile-auth-title">נוסעות יחד,<br />מגיעות רחוק</h1>
@@ -57,12 +61,11 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
         <Suspense fallback={null}>
           <SiteStats />
         </Suspense>
-      </div>
+      </main>
 
-      <footer className="landing-footer">
-        <span>© 2026 Your Way</span>
-        <strong>נוסעות יחד, מגיעות רחוק.</strong>
-      </footer>
+      <div className="landing-footer">
+        <SiteFooter />
+      </div>
 
       <Suspense fallback={null}>
         <SessionGate />

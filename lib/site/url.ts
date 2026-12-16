@@ -5,4 +5,4 @@ export const SITE_ORIGIN = new URL(process.env.SITE_URL || "http://localhost:300
 
 // The pages search engines should index: the ones open to signed-out visitors
 // (lib/supabase/proxy.ts). /login is the landing page — "/" redirects there.
-export const PUBLIC_PAGES = ["/login", "/privacy", "/terms"];
+export const PUBLIC_PAGES = ["/login", "/privacy", "/terms", "/accessibility", "/site-map"];

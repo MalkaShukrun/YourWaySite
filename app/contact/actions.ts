@@ -22,17 +22,24 @@ export async function sendContactMessage(values: ContactValues) {
   }
 
   const { name, email, message } = parsed.data;
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      from: `בדרך שלך <${process.env.CONTACT_FROM_EMAIL || "onboarding@resend.dev"}>`,
-      to: [process.env.CONTACT_TO_EMAIL || SUPPORT_EMAIL],
-      reply_to: email,
-      subject: `פנייה חדשה מ־${name}`,
-      text: `${name} <${email}>\n\n${message}`,
-    }),
-  });
+  let response: Response;
+  try {
+    response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: `בדרך שלך <${process.env.CONTACT_FROM_EMAIL || "onboarding@resend.dev"}>`,
+        to: [process.env.CONTACT_TO_EMAIL || SUPPORT_EMAIL],
+        reply_to: email,
+        subject: `פנייה חדשה מ־${name}`,
+        text: `${name} <${email}>\n\n${message}`,
+      }),
+    });
+  } catch (error) {
+    // No network, or Resend unreachable: the same message as any other failure.
+    console.error("sendContactMessage: Resend unreachable", error);
+    return { error: GENERIC_ERROR };
+  }
 
   if (!response.ok) {
     console.error("sendContactMessage: Resend failed", response.status, await response.text());

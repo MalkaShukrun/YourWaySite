@@ -8,9 +8,11 @@ import { isPlaced, type Leg, type RideSummary, type Stop } from "@/lib/rides/typ
 import { matchingStopId } from "@/lib/rides/pairs";
 import { legLabel } from "@/lib/driver/pairs";
 import { formatRideDate, formatShortRideDate, formatTime } from "@/lib/utils/dates";
-import { formatPrice, seatsText } from "@/lib/utils/format";
+import { formatPrice } from "@/lib/utils/format";
 import { LazyRouteMap } from "@/components/map/LazyMaps";
 import { iconProps } from "@/components/ui/icon";
+import { radioGroupKeyDown, radioTabIndex } from "@/components/ui/radioGroup";
+import { enterToggles } from "@/components/ui/checkbox";
 
 // The other leg of a return trip on a date: it can be booked, it doesn't run
 // (or was cancelled, or left), it's full, or she's already booked on it.
@@ -176,6 +178,7 @@ export function BookingForm({ routeId, date, price, stops, canBook, blockedReaso
                 checked={partnerOn}
                 disabled={!offerPartner}
                 onChange={(event) => turnPartner(event.target.checked)}
+                onKeyDown={enterToggles}
               />
               <span>
                 להירשם גם לנסיעת ה{partnerName}
@@ -292,15 +295,14 @@ function DayOptions({
         const full = day.seats_left <= 0;
         const note = partnerNote?.(day.ride_date);
         const noteText = note && <small className="partner-note">{note}</small>;
+        // Screen readers also hear the full date. The visible text stays in the
+        // name, so voice control finds the chip by what it shows.
+        const fullDate = <span className="sr-only"> ({formatRideDate(day.ride_date)})</span>;
         if (isBooked || full) {
           const detail = isBooked ? "רשומה" : "מלאה";
           return (
-            <span
-              key={day.ride_date}
-              className="is-full"
-              aria-label={`${formatRideDate(day.ride_date)}, ${isBooked ? "את רשומה" : "הנסיעה מלאה"}${note ? `, ${note}` : ""}`}
-            >
-              {label}<small>{detail}</small>
+            <span key={day.ride_date} className="is-full">
+              {label}{fullDate}<small>{detail}</small>
               {noteText}
             </span>
           );
@@ -312,11 +314,10 @@ function DayOptions({
             type="button"
             className={isSelected ? "selected" : undefined}
             aria-pressed={isSelected}
-            aria-label={`${formatRideDate(day.ride_date)}, ${seatsText(day.seats_left)}${note ? `, ${note}` : ""}`}
             disabled={disabled}
             onClick={() => onToggle(day.ride_date)}
           >
-            {label}<small>{day.seats_left} פנויים</small>
+            {label}{fullDate}<small>{day.seats_left} פנויים</small>
             {noteText}
           </button>
         );
@@ -340,12 +341,13 @@ function StopOptions({
 }) {
   if (stops.length === 0) return <p className="stop-options-empty">אין תחנות מוגדרות.</p>;
   return (
-    <div className={`stop-options ${className}`} role="radiogroup">
+    <div className={`stop-options ${className}`} role="radiogroup" onKeyDown={radioGroupKeyDown}>
       {stops.map((stop, index) => (
         <button
           key={stop.id}
           type="button"
           role="radio"
+          tabIndex={radioTabIndex(selected === stop.id, index, stops.some((s) => s.id === selected))}
           aria-checked={selected === stop.id}
           className={selected === stop.id ? "selected" : ""}
           onClick={() => onSelect(stop.id)}

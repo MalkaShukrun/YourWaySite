@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Car, User } from "lucide-react";
 import { FULL_NAME_MAX, type ProfileValues } from "@/lib/validation/profile";
 import { completeProfile, signOut } from "@/app/(auth)/login/actions";
@@ -8,6 +8,7 @@ import { PhoneField, useProfileForm, VehicleFields } from "@/components/profile/
 import { carIconProps, iconProps } from "@/components/ui/icon";
 import { FieldError } from "@/components/ui/FieldError";
 import { useHydrated } from "@/components/ui/useHydrated";
+import { trapTab } from "@/components/ui/focusTrap";
 
 type Props = { defaultName: string };
 
@@ -25,6 +26,10 @@ export function OnboardingModal({ defaultName }: Props) {
     vehicleSeats: "4",
   });
   const { register, handleSubmit, setValue, formState: { errors }, hasVehicle } = form;
+  // The window can't be closed, only completed: focus starts on its first
+  // field and Tab stays inside it.
+  const cardRef = useRef<HTMLFormElement>(null);
+  useEffect(() => cardRef.current?.querySelector<HTMLElement>("input")?.focus(), []);
 
   const onSubmit = (values: ProfileValues) =>
     startTransition(async () => {
@@ -36,8 +41,10 @@ export function OnboardingModal({ defaultName }: Props) {
   return (
     <div className="modal-backdrop">
       <form
+        ref={cardRef}
         className="modal-card onboarding-card"
         onSubmit={handleSubmit(onSubmit)}
+        onKeyDown={(event) => trapTab(event, cardRef.current)}
         role="dialog"
         aria-modal="true"
         aria-labelledby="onboarding-title"
